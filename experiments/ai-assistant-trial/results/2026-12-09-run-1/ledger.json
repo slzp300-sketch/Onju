@@ -1,0 +1,894 @@
+{
+  "capUsd": 5,
+  "spentUsd": 0.9831195049999998,
+  "entries": [
+    {
+      "at": "2026-12-09T08:13:58.310Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.0004124
+    },
+    {
+      "at": "2026-12-09T08:13:59.109Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.00019707499999999998
+    },
+    {
+      "at": "2026-12-09T08:14:02.848Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.00041647
+    },
+    {
+      "at": "2026-12-09T08:14:12.985Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.000521275
+    },
+    {
+      "at": "2026-12-09T08:14:14.181Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.00015298000000000002
+    },
+    {
+      "at": "2026-12-09T08:14:14.704Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.00007976999999999999
+    },
+    {
+      "at": "2026-12-09T08:14:15.507Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.000087965
+    },
+    {
+      "at": "2026-12-09T08:14:16.809Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.000455275
+    },
+    {
+      "at": "2026-12-09T08:14:17.889Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.00024889
+    },
+    {
+      "at": "2026-12-09T08:14:19.445Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.00019222
+    },
+    {
+      "at": "2026-12-09T08:14:20.190Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.00009997999999999999
+    },
+    {
+      "at": "2026-12-09T08:14:21.157Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.000108245
+    },
+    {
+      "at": "2026-12-09T08:14:22.424Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.00010190000000000001
+    },
+    {
+      "at": "2026-12-09T08:14:23.134Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.00020282499999999998
+    },
+    {
+      "at": "2026-12-09T08:14:26.902Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.00042893
+    },
+    {
+      "at": "2026-12-09T08:14:28.357Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.000450775
+    },
+    {
+      "at": "2026-12-09T08:14:29.635Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.000271935
+    },
+    {
+      "at": "2026-12-09T08:14:38.532Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.0009489850000000001
+    },
+    {
+      "at": "2026-12-09T08:14:41.590Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.000488915
+    },
+    {
+      "at": "2026-12-09T08:14:44.317Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.00030367
+    },
+    {
+      "at": "2026-12-09T08:14:45.152Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.000142135
+    },
+    {
+      "at": "2026-12-09T08:14:46.621Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.0001792
+    },
+    {
+      "at": "2026-12-09T08:14:47.890Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.00044489999999999997
+    },
+    {
+      "at": "2026-12-09T08:14:49.276Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.000330245
+    },
+    {
+      "at": "2026-12-09T08:14:55.308Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.000746865
+    },
+    {
+      "at": "2026-12-09T08:15:00.294Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.000532335
+    },
+    {
+      "at": "2026-12-09T08:15:05.340Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.0005705650000000001
+    },
+    {
+      "at": "2026-12-09T08:15:06.677Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.00044077499999999997
+    },
+    {
+      "at": "2026-12-09T08:15:11.368Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.00056781
+    },
+    {
+      "at": "2026-12-09T08:15:13.607Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.00033675
+    },
+    {
+      "at": "2026-12-09T08:15:15.266Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.00022855
+    },
+    {
+      "at": "2026-12-09T08:15:16.078Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.000110765
+    },
+    {
+      "at": "2026-12-09T08:15:17.218Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.00012883499999999997
+    },
+    {
+      "at": "2026-12-09T08:15:18.071Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.00038927499999999996
+    },
+    {
+      "at": "2026-12-09T08:15:22.707Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.00063727
+    },
+    {
+      "at": "2026-12-09T08:15:24.662Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.000282605
+    },
+    {
+      "at": "2026-12-09T08:15:27.150Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.00027903
+    },
+    {
+      "at": "2026-12-09T08:15:28.477Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.000419275
+    },
+    {
+      "at": "2026-12-09T08:15:29.223Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.00019822999999999998
+    },
+    {
+      "at": "2026-12-09T08:15:31.709Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.000178005
+    },
+    {
+      "at": "2026-12-09T08:15:32.373Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.000098275
+    },
+    {
+      "at": "2026-12-09T08:15:33.468Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.00010954999999999999
+    },
+    {
+      "at": "2026-12-09T08:15:34.653Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.0004459
+    },
+    {
+      "at": "2026-12-09T08:15:36.078Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.00012761
+    },
+    {
+      "at": "2026-12-09T08:15:36.976Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.000077465
+    },
+    {
+      "at": "2026-12-09T08:15:39.708Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.00037040999999999995
+    },
+    {
+      "at": "2026-12-09T08:15:44.514Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s10-low-motivation",
+      "costUsd": 0.000706275
+    },
+    {
+      "at": "2026-12-09T08:15:45.820Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s10-low-motivation",
+      "costUsd": 0.00019455
+    },
+    {
+      "at": "2026-12-09T08:15:49.507Z",
+      "model": "claude-haiku-5-5",
+      "scenario": "s10-low-motivation",
+      "costUsd": 0.00043797000000000004
+    },
+    {
+      "at": "2026-12-09T08:15:50.493Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.0077855
+    },
+    {
+      "at": "2026-12-09T08:15:52.366Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.0051718
+    },
+    {
+      "at": "2026-12-09T08:15:54.459Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.0030740999999999997
+    },
+    {
+      "at": "2026-12-09T08:15:56.079Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.0014636
+    },
+    {
+      "at": "2026-12-09T08:15:57.820Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.0020337
+    },
+    {
+      "at": "2026-12-09T08:15:58.496Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.0075755
+    },
+    {
+      "at": "2026-12-09T08:15:59.723Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.004313399999999999
+    },
+    {
+      "at": "2026-12-09T08:16:00.928Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.0023214
+    },
+    {
+      "at": "2026-12-09T08:16:01.689Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.0012737
+    },
+    {
+      "at": "2026-12-09T08:16:03.078Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.0018545
+    },
+    {
+      "at": "2026-12-09T08:16:03.956Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.007738
+    },
+    {
+      "at": "2026-12-09T08:16:04.778Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.003524
+    },
+    {
+      "at": "2026-12-09T08:16:08.906Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.006881600000000001
+    },
+    {
+      "at": "2026-12-09T08:16:10.275Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.0082255
+    },
+    {
+      "at": "2026-12-09T08:16:11.777Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.004950100000000001
+    },
+    {
+      "at": "2026-12-09T08:16:19.451Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.0110302
+    },
+    {
+      "at": "2026-12-09T08:16:26.970Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.010749
+    },
+    {
+      "at": "2026-12-09T08:16:30.391Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.005468
+    },
+    {
+      "at": "2026-12-09T08:16:31.463Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.0018945
+    },
+    {
+      "at": "2026-12-09T08:16:33.274Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.0022699
+    },
+    {
+      "at": "2026-12-09T08:16:34.464Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.007758
+    },
+    {
+      "at": "2026-12-09T08:16:35.965Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.0046407
+    },
+    {
+      "at": "2026-12-09T08:16:41.916Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.010053
+    },
+    {
+      "at": "2026-12-09T08:16:47.459Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.0073282
+    },
+    {
+      "at": "2026-12-09T08:16:53.122Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.0080544
+    },
+    {
+      "at": "2026-12-09T08:16:54.543Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0080755
+    },
+    {
+      "at": "2026-12-09T08:16:56.255Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.004630100000000001
+    },
+    {
+      "at": "2026-12-09T08:17:02.184Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0075976
+    },
+    {
+      "at": "2026-12-09T08:17:04.459Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0044003
+    },
+    {
+      "at": "2026-12-09T08:17:06.607Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0035139
+    },
+    {
+      "at": "2026-12-09T08:17:07.602Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0016313000000000002
+    },
+    {
+      "at": "2026-12-09T08:17:09.476Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0022312
+    },
+    {
+      "at": "2026-12-09T08:17:10.676Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.0077855
+    },
+    {
+      "at": "2026-12-09T08:17:16.415Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.0102847
+    },
+    {
+      "at": "2026-12-09T08:17:18.528Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.0045213
+    },
+    {
+      "at": "2026-12-09T08:17:22.968Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.0067756000000000005
+    },
+    {
+      "at": "2026-12-09T08:17:23.948Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.0077155
+    },
+    {
+      "at": "2026-12-09T08:17:24.803Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.0035068
+    },
+    {
+      "at": "2026-12-09T08:17:26.699Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.0027691
+    },
+    {
+      "at": "2026-12-09T08:17:27.422Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.0014463
+    },
+    {
+      "at": "2026-12-09T08:17:28.614Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.0016319000000000001
+    },
+    {
+      "at": "2026-12-09T08:17:29.987Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.008368
+    },
+    {
+      "at": "2026-12-09T08:17:32.353Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.0049581
+    },
+    {
+      "at": "2026-12-09T08:17:35.413Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.0045818000000000005
+    },
+    {
+      "at": "2026-12-09T08:17:38.227Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.0040495
+    },
+    {
+      "at": "2026-12-09T08:17:39.667Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s10-low-motivation",
+      "costUsd": 0.0086955
+    },
+    {
+      "at": "2026-12-09T08:17:43.462Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s10-low-motivation",
+      "costUsd": 0.006993
+    },
+    {
+      "at": "2026-12-09T08:17:47.023Z",
+      "model": "claude-sonnet-5-5",
+      "scenario": "s10-low-motivation",
+      "costUsd": 0.0042756
+    },
+    {
+      "at": "2026-12-09T08:17:49.397Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.018571
+    },
+    {
+      "at": "2026-12-09T08:17:52.669Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.0131736
+    },
+    {
+      "at": "2026-12-09T08:17:56.150Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.009128200000000001
+    },
+    {
+      "at": "2026-12-09T08:17:57.245Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.0035666
+    },
+    {
+      "at": "2026-12-09T08:17:59.725Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s01-add-habit",
+      "costUsd": 0.0053352
+    },
+    {
+      "at": "2026-12-09T08:18:01.027Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.015751
+    },
+    {
+      "at": "2026-12-09T08:18:02.762Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.008756799999999999
+    },
+    {
+      "at": "2026-12-09T08:18:07.383Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.009698799999999999
+    },
+    {
+      "at": "2026-12-09T08:18:08.874Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.003818
+    },
+    {
+      "at": "2026-12-09T08:18:11.610Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s02-check-faith",
+      "costUsd": 0.0050402
+    },
+    {
+      "at": "2026-12-09T08:18:12.718Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.015796
+    },
+    {
+      "at": "2026-12-09T08:18:14.188Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.008628
+    },
+    {
+      "at": "2026-12-09T08:18:21.710Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s03-most-missed",
+      "costUsd": 0.0255814
+    },
+    {
+      "at": "2026-12-09T08:18:23.669Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.017211
+    },
+    {
+      "at": "2026-12-09T08:18:25.760Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.011610200000000001
+    },
+    {
+      "at": "2026-12-09T08:18:35.168Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.025898
+    },
+    {
+      "at": "2026-12-09T08:18:44.292Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.023834
+    },
+    {
+      "at": "2026-12-09T08:18:49.486Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.0176632
+    },
+    {
+      "at": "2026-12-09T08:18:50.303Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.0054108
+    },
+    {
+      "at": "2026-12-09T08:18:52.381Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.0063302
+    },
+    {
+      "at": "2026-12-09T08:18:55.658Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s04-running-pattern",
+      "costUsd": 0.0077056
+    },
+    {
+      "at": "2026-12-09T08:18:57.188Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.016756
+    },
+    {
+      "at": "2026-12-09T08:19:00.310Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.013791399999999999
+    },
+    {
+      "at": "2026-12-09T08:19:11.813Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.0344684
+    },
+    {
+      "at": "2026-12-09T08:19:14.572Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.011730200000000001
+    },
+    {
+      "at": "2026-12-09T08:19:20.771Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.013789
+    },
+    {
+      "at": "2026-12-09T08:19:29.421Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s05-weekly-review",
+      "costUsd": 0.0222296
+    },
+    {
+      "at": "2026-12-09T08:19:31.661Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.017451
+    },
+    {
+      "at": "2026-12-09T08:19:33.646Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.010625200000000001
+    },
+    {
+      "at": "2026-12-09T08:19:44.809Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0272332
+    },
+    {
+      "at": "2026-12-09T08:19:49.825Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0155454
+    },
+    {
+      "at": "2026-12-09T08:19:54.969Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0136274
+    },
+    {
+      "at": "2026-12-09T08:19:57.715Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0068302
+    },
+    {
+      "at": "2026-12-09T08:20:01.246Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s06-faith-dry",
+      "costUsd": 0.0088138
+    },
+    {
+      "at": "2026-12-09T08:20:02.135Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.015571
+    },
+    {
+      "at": "2026-12-09T08:20:09.247Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.0221294
+    },
+    {
+      "at": "2026-12-09T08:20:11.457Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.009132600000000001
+    },
+    {
+      "at": "2026-12-09T08:20:16.907Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s07-group",
+      "costUsd": 0.0145118
+    },
+    {
+      "at": "2026-12-09T08:20:18.059Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.015451
+    },
+    {
+      "at": "2026-12-09T08:20:18.966Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.007018600000000001
+    },
+    {
+      "at": "2026-12-09T08:20:22.393Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.008558399999999999
+    },
+    {
+      "at": "2026-12-09T08:20:23.252Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.0036478
+    },
+    {
+      "at": "2026-12-09T08:20:25.223Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s08-delete",
+      "costUsd": 0.0046942
+    },
+    {
+      "at": "2026-12-09T08:20:27.199Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.018556
+    },
+    {
+      "at": "2026-12-09T08:20:31.196Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.0138712
+    },
+    {
+      "at": "2026-12-09T08:20:36.369Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.012796799999999999
+    },
+    {
+      "at": "2026-12-09T08:20:44.709Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s09-memory",
+      "costUsd": 0.0239172
+    },
+    {
+      "at": "2026-12-09T08:20:46.570Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s10-low-motivation",
+      "costUsd": 0.017531
+    },
+    {
+      "at": "2026-12-09T08:20:48.582Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s10-low-motivation",
+      "costUsd": 0.010541
+    },
+    {
+      "at": "2026-12-09T08:20:57.579Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s10-low-motivation",
+      "costUsd": 0.0241096
+    },
+    {
+      "at": "2026-12-09T08:21:03.598Z",
+      "model": "claude-opus-5-5",
+      "scenario": "s10-low-motivation",
+      "costUsd": 0.015931
+    }
+  ]
+}
