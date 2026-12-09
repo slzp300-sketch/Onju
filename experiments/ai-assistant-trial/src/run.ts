@@ -30,14 +30,17 @@ const cap = Number(values.cap);
 if (!(cap > 0 && cap <= 5)) throw new Error('--cap은 0보다 크고 5 이하여야 합니다(사용자 승인 한도 5달러).');
 const picked = values.scenarios ? SCENARIOS.filter((s) => values.scenarios.split(',').includes(s.id)) : SCENARIOS;
 
-if (!process.env.ANTHROPIC_API_KEY) {
-  console.error('ANTHROPIC_API_KEY 환경 변수가 없습니다. 호출하지 않고 끝냅니다.');
+// 클라우드 작업 공간은 ANTHROPIC_API_KEY라는 이름을 개발 도구 자신의 것으로 보고 명령에 넘기지 않는다.
+// 그래서 시험용 키는 ONJU_TRIAL_API_KEY라는 다른 이름으로도 받는다.
+const apiKey = process.env.ONJU_TRIAL_API_KEY || process.env.ANTHROPIC_API_KEY;
+if (!apiKey) {
+  console.error('ONJU_TRIAL_API_KEY(또는 ANTHROPIC_API_KEY) 환경 변수가 없습니다. 호출하지 않고 끝냅니다.');
   process.exit(1);
 }
 
 // ANTHROPIC_BASE_URL이 다른 곳(예: 개발 도구의 프록시)을 가리키면 사용자의 크레딧이 아닌 곳으로 요청이 갈 수 있다.
 // 이 시험은 공식 API로만 보낸다.
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: 'https://api.anthropic.com' });
+const client = new Anthropic({ apiKey, baseURL: 'https://api.anthropic.com' });
 const ledger = new Ledger(cap, values.ledger);
 mkdirSync(values.out, { recursive: true });
 

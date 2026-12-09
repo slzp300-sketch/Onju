@@ -23,7 +23,8 @@ cd experiments/ai-assistant-trial
 npm ci
 npm test         # 실제 API를 부르지 않는 검사
 npm run typecheck
-# ANTHROPIC_API_KEY가 셸 환경 변수로 있어야 합니다(.env 파일은 쓰지 않습니다).
+# ONJU_TRIAL_API_KEY(또는 ANTHROPIC_API_KEY)가 셸 환경 변수로 있어야 합니다(.env 파일은 쓰지 않습니다).
+# 클라우드 작업 공간에서는 ANTHROPIC_API_KEY가 명령에 전달되지 않으므로 ONJU_TRIAL_API_KEY 이름으로 넣습니다.
 npm run trial -- --models claude-haiku-5-5,claude-sonnet-5-5,claude-opus-5-5 \
   --out /mnt/project-files/ai-trial/run-1 --ledger /mnt/project-files/ai-trial/ledger.json --cap 5
 ```
