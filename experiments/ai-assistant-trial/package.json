@@ -1,0 +1,22 @@
+{
+  "name": "onju-ai-assistant-trial",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "온주 AI 비서 새 방식 시험 도구 (가짜 데이터 전용, 앱과 분리)",
+  "scripts": {
+    "trial": "node src/run.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
+  }
+}
