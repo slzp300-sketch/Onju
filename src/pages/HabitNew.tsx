@@ -29,6 +29,7 @@ import { newId, isUuid } from '../utils/id';
 import { requestNotifPermission } from '../lib/notifyPermission';
 import { toast } from '../store/toastStore';
 import { canLinkMonthlyGoal } from '../utils/goalRules';
+import { routineHomePath } from '../lib/chatHomeFlag';
 
 const FREQ_OPTIONS: { value: HabitFrequency; label: string; desc: string }[] = [
   { value: 'daily', label: '매일', desc: '매일 반복' },
@@ -112,7 +113,7 @@ function HabitNewEditor({ fallback }: { fallback?: Habit }) {
     setTimerEnabled(v.timerEnabled); setDurationSecs(v.durationSecs); setNotifEnabled(v.notifEnabled); setNotifType(v.notifType); setNotifTimes(v.notifTimes);
   } });
   const protection = useFormProtection(draftValues, draft.leaveMessage);
-  const leave = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate('/'); };
+  const leave = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate(routineHomePath()); };
 
   const handleToggleNotif = () => {
     if (notifEnabled) {

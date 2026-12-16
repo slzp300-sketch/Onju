@@ -22,6 +22,7 @@ import { toast } from '../store/toastStore';
 import { useAuthStore } from '../store/authStore';
 import { readDraft } from '../lib/localDrafts';
 import { useGoalDeletionIds } from '../hooks/useGoalDeletionIds';
+import { routineHomePath } from '../lib/chatHomeFlag';
 
 const tapSm = { whileTap: { scale: 0.92 }, transition: { type: 'spring' as const, stiffness: 700, damping: 22 } };
 
@@ -88,7 +89,7 @@ function MonthlyGoalNewEditor({ fallback }: { fallback?: MonthlyGoal }) {
     setCategory(v.category); setColorEnabled(v.colorEnabled); setSelectedColor(v.selectedColor);
   } });
   const protection = useFormProtection(draftValues, draft.leaveMessage);
-  const leave = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate('/'); };
+  const leave = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate(routineHomePath()); };
 
   const dateError = goalPeriodError(startDate, endDate);
   const canSave = toBeStatement.trim().length > 0 && !dateError && !deletionPending;

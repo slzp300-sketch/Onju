@@ -11,6 +11,7 @@ import { useReviewSubmission } from '../../hooks/useReviewSubmission';
 import Button from '../ui/Button';
 import ConfirmModal from '../ui/ConfirmModal';
 import { CheckCircle2, ChevronLeft } from '../../icons';
+import { routineHomePath } from '../../lib/chatHomeFlag';
 
 export default function ReviewSaveProgress({initial,autoStart=false}:{initial:ReviewSubmission;autoStart?:boolean}) {
   const {journal:stored,error:readError}=useReviewSubmission(initial.owner);
@@ -86,7 +87,7 @@ export default function ReviewSaveProgress({initial,autoStart=false}:{initial:Re
   const conflict=journal.steps.find(s=>s.status==='conflict');
   const memo=journal.steps.find(s=>s.kind==='review')?.payload.values as Record<string,unknown>;
   return <main className="review-paper min-h-dvh px-5 pt-5 pb-28 space-y-5">
-    <button onClick={()=>navigate('/')} className="min-h-11 flex items-center gap-1 text-label-alt"><ChevronLeft size={18}/>홈으로</button>
+    <button onClick={()=>navigate(routineHomePath())} className="min-h-11 flex items-center gap-1 text-label-alt"><ChevronLeft size={18}/>홈으로</button>
     <header><p className="text-caption1 text-label-alt">{journal.weekStart} ~ {journal.weekEnd}</p>
       <h1 className="text-title3 font-bold mt-2">주간 리뷰 저장 이어가기</h1>
       <p className="text-body2 text-label-alt mt-3 leading-relaxed">이미 저장된 내용은 유지하고 남은 항목만 이어서 저장해요. 이 화면을 닫아도 같은 계정으로 다시 열 수 있어요.</p>

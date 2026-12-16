@@ -12,6 +12,7 @@ import type { Habit, PersonalRoutine } from '../types';
 import OnjuIcon from '../components/ui/OnjuIcon';
 import { isHabitDue } from '../utils/scheduledItems';
 import { today } from '../utils/date';
+import { routineHomePath } from '../lib/chatHomeFlag';
 
 const DEFAULT_SECS = 60;
 
@@ -39,7 +40,7 @@ export default function RoutineTimer() {
   if (!routine || routineHabits.length === 0) {
     if (!dataHydrated) return <LoadingSpinner />;
     return <EmptyState title="실행할 습관이 없어요" description="오늘 예정된 습관이 없거나 루틴이 삭제되었어요. 홈에서 다시 확인해주세요."
-      action={<button className="min-h-11 px-4 text-primary font-bold" onClick={() => navigate('/', { replace: true })}>홈으로</button>} />;
+      action={<button className="min-h-11 px-4 text-primary font-bold" onClick={() => navigate(routineHomePath(), { replace: true })}>홈으로</button>} />;
   }
   return <RoutineSession key={`${routine.id}:${routineHabits.map(h => h.id).join(',')}`} routine={routine} routineHabits={routineHabits} />;
 }
@@ -128,7 +129,7 @@ function RoutineSession({ routine, routineHabits }: { routine: PersonalRoutine; 
         {/* 버튼 */}
         <div className="w-full flex flex-col gap-3">
           <motion.button whileTap={{ scale: 0.97 }} transition={{ type: 'spring', stiffness: 600, damping: 20 }}
-            onClick={() => navigate('/', { replace: true })}
+            onClick={() => navigate(routineHomePath(), { replace: true })}
             className="w-full py-4 rounded-xl bg-positive text-white font-bold text-body1 shadow-lg shadow-positive/20">
             완료
           </motion.button>
@@ -150,7 +151,7 @@ function RoutineSession({ routine, routineHabits }: { routine: PersonalRoutine; 
       <div className="flex items-center justify-between px-5 pt-10 pb-4">
         <div className="w-8" />
         <p className="text-cool-60 text-body2 font-medium flex items-center gap-1.5"><OnjuIcon emoji={routine.emoji} size={22} /> {routine.title}</p>
-        <motion.button whileTap={{ scale: 0.88 }} onClick={() => navigate('/', { replace: true })} aria-label="타이머 닫기" className="focus-close-button flex items-center justify-center">
+        <motion.button whileTap={{ scale: 0.88 }} onClick={() => navigate(routineHomePath(), { replace: true })} aria-label="타이머 닫기" className="focus-close-button flex items-center justify-center">
           <X size={16} className="text-cool-60" />
         </motion.button>
       </div>

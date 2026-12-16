@@ -30,6 +30,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // 프리텐다드 글자 묶음(92개, 합 약 3MB)은 설치 때 전부 받지 않고, 쓰인 묶음만 처음 받을 때 보관한다
+        globIgnores: ['**/PretendardVariable.subset.*.woff2'],
+        runtimeCaching: [{
+          urlPattern: /\/PretendardVariable\.subset\.[^/]+\.woff2$/,
+          handler: 'CacheFirst',
+          options: { cacheName: 'onju-fonts', expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+        }],
         // Web Push 핸들러(push/notificationclick)를 SW에 주입 — public/push-sw.js
         importScripts: ['push-sw.js'],
         // supabase.co 요청(인증·데이터)은 절대 SW 캐시하지 않는다
