@@ -110,7 +110,8 @@ export default function ChatHome() {
   };
 
   return (
-    <div className="flex flex-col" style={{ height: 'calc(var(--visible-viewport-height, 100dvh) - 5.5rem - var(--app-safe-bottom) - var(--app-safe-top))' }}>
+    // 높이를 고정하지 않는다 — 위에 저장 상태 안내 등이 붙어도 입력창이 하단 메뉴 바로 위에 붙어 있게 한다
+    <div className="flex flex-col" style={{ minHeight: 'calc(100dvh - 5.5rem - var(--app-safe-bottom) - var(--app-safe-top))' }}>
       <header className="flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
         <span className="w-11" aria-hidden />
         <h1 className="flex items-center gap-1.5 text-headline1 font-bold text-label-strong">
@@ -128,7 +129,7 @@ export default function ChatHome() {
         </p>
       )}
 
-      <div className="flex-1 overflow-y-auto px-[18px] py-2" role="log" aria-live="polite" aria-label="온주와의 대화">
+      <div className="flex-1 px-[18px] py-2" role="log" aria-live="polite" aria-label="온주와의 대화">
         <div className="flex flex-col gap-4">
           {messages[0] && <p className="text-center text-caption2 text-label-assistive">{formatTime(messages[0].at)}</p>}
           {messages.map(m => m.role === 'user' ? (
@@ -155,7 +156,8 @@ export default function ChatHome() {
         </div>
       </div>
 
-      <form onSubmit={submit} className="mx-3 mb-2 mt-1 flex shrink-0 items-center gap-2 rounded-3xl border-[1.5px] border-line bg-surface py-1.5 pl-4 pr-1.5">
+      <div className="sticky z-10 shrink-0 bg-surface-alt px-3 pb-2 pt-1" style={{ bottom: 'max(calc(5.5rem + var(--app-safe-bottom)), var(--keyboard-inset, 0px))' }}>
+      <form onSubmit={submit} className="flex items-center gap-2 rounded-3xl border-[1.5px] border-line bg-surface py-1.5 pl-4 pr-1.5">
         <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="온주에게 말하기…" aria-label="온주에게 말하기"
           enterKeyHint="send" maxLength={500}
           className="min-h-9 flex-1 bg-transparent text-label1 text-label-strong outline-none placeholder:text-label-assistive" />
@@ -164,6 +166,7 @@ export default function ChatHome() {
           <ArrowUp size={18} strokeWidth={2.4} />
         </button>
       </form>
+      </div>
     </div>
   );
 }

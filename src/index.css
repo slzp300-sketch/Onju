@@ -56,8 +56,8 @@
   --color-faith-soft: #F8DCC0;
 
   /* fonts — 본문: 고운돋움(웜 라운드 고딕), 제목·브랜드: 주아(둥근 볼드) */
-  --font-brand: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
-  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
+  --font-brand: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
+  --font-ui: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
 
   /* border-radius — 손으로 그린 듯 비대칭 라운딩 (크레파스 스케치) */
   --radius: 10px;
