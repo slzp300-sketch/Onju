@@ -144,7 +144,7 @@ async function handleMessage(body: Record<string, unknown>, deps: EngineDeps): P
   if (begin.status === 'busy') return fail(409, 'busy', TEXT.busy)
   if (begin.status === 'daily_limit') return fail(429, 'daily_limit', TEXT.dailyLimit)
   if (begin.status === 'deep_limit') return fail(429, 'deep_limit', TEXT.deepLimit)
-  if (begin.status === 'budget') return fail(503, 'paused_today', TEXT.budget)
+  if (begin.status !== 'ok') return fail(503, 'paused_today', TEXT.budget)
 
   const started = deps.now().getTime()
   const totals: TurnTotals = { calls: 0, inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0, costUsd: 0 }
