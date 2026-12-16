@@ -19,6 +19,7 @@ import EmptyState from '../components/ui/EmptyState';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import type { Todo } from '../types';
 import EmojiPickerButton from '../components/ui/EmojiPickerButton';
+import { routineHomePath } from '../lib/chatHomeFlag';
 
 export default function TodoNew() {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ export default function TodoNew() {
   if (id && !dataHydrated) return <LoadingSpinner />;
   if (id && (!existing || (!isEditableDay(existing.date, graceEndHour) && !saved))) {
     return <EmptyState title={existing ? '지난 기록은 읽기 전용이에요' : '할 일을 찾지 못했어요'} description="홈에서 날짜를 선택해 기록을 확인해주세요."
-      action={<button className="min-h-11 px-4 font-bold text-primary" onClick={() => navigate('/', { replace: true })}>홈으로</button>} />;
+      action={<button className="min-h-11 px-4 font-bold text-primary" onClick={() => navigate(routineHomePath(), { replace: true })}>홈으로</button>} />;
   }
   return <FormBoundary id={id} exists={!!existing}><TodoEditor existing={existing ?? null} /></FormBoundary>;
 }
@@ -66,7 +67,7 @@ function TodoEditor({ existing }: { existing: Todo | null }) {
       }
       draft.clear();
     })) return;
-    navigate('/', { replace: true, state: { homeTab: 'todo' } });
+    navigate(routineHomePath(), { replace: true, state: { homeTab: 'todo' } });
   };
 
   return (
@@ -75,7 +76,7 @@ function TodoEditor({ existing }: { existing: Todo | null }) {
       <div className="form-paper-header flex items-center px-4 pt-5 pb-3">
         <motion.button
           whileTap={{ scale: 0.92 }} transition={{ duration: 0.1 }}
-          onClick={() => protection.requestLeave(() => navigate('/', { replace: true, state: { homeTab: 'todo' } }))} aria-label="뒤로 가기" className="paper-back-button text-label-alt">
+          onClick={() => protection.requestLeave(() => navigate(routineHomePath(), { replace: true, state: { homeTab: 'todo' } }))} aria-label="뒤로 가기" className="paper-back-button text-label-alt">
           <ChevronLeft size={24} />
         </motion.button>
         <h1 className="flex-1 text-center text-headline1 font-bold text-label-strong">

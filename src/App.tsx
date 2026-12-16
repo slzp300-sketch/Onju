@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider, Routes, Route, NavLink, useLocation, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
-import { House as NavTree, ChartNoAxesColumn as NavBars, Users as NavPeople, UserRound as NavProfile } from './icons';
+import { House as NavTree, ChartNoAxesColumn as NavBars, Users as NavPeople, UserRound as NavProfile, SquareCheckBig as NavRoutine } from './icons';
+import { isChatHomeEnabled } from './lib/chatHomeFlag';
 import { motion } from 'framer-motion';
 import { useAuthStore } from './store/authStore';
 import { useThemeStore, applyTheme } from './store/themeStore';
@@ -27,6 +28,7 @@ import NativeBackHandler from './components/NativeBackHandler';
 import { useKeyboardInset } from './hooks/useKeyboardInset';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ChatHome = lazy(() => import('./pages/ChatHome'));
 const Stats = lazy(() => import('./pages/Stats'));
 const Groups = lazy(() => import('./pages/Groups'));
 const GroupNew = lazy(() => import('./pages/GroupNew'));
@@ -67,25 +69,29 @@ const FaithNotes = lazy(() => import('./pages/FaithNotes'));
 ────────────────────────────────────────── */
 type NavItem = {
   to: string;
-  icon: React.ElementType;
+  icon?: React.ElementType;
+  /** 아이콘 대신 쓰는 그림(온주 탭의 나무 로고) */
+  image?: string;
   label: string;
   matchPaths?: string[]; // 추가로 활성화될 경로들
 };
 
-const NAV_GROUPS: NavItem[][] = [
-  // 그룹 1: 홈, 통계
-  [
-    { to: '/', icon: NavTree, label: '홈', matchPaths: ['/goals', '/review', '/faith-notes'] },
-    { to: '/stats', icon: NavBars, label: '통계' },
-  ],
-  // 그룹 2: 소모임 (루틴공유는 백엔드 연결 전까지 네비에서 숨김 — 경로는 유지)
-  [
-    { to: '/groups', icon: NavPeople, label: '소모임' },
-  ],
-  // 그룹 3: 마이페이지
-  [
-    { to: '/profile', icon: NavProfile, label: '마이페이지' },
-  ],
+/** 대화 홈이 꺼져 있을 때(지금 운영): 홈 · 통계 · 소모임 · 마이페이지 */
+const NAV_ITEMS: NavItem[] = [
+  { to: '/', icon: NavTree, label: '홈', matchPaths: ['/goals', '/review', '/faith-notes'] },
+  { to: '/stats', icon: NavBars, label: '통계' },
+  // 루틴공유는 백엔드 연결 전까지 네비에서 숨김 — 경로는 유지
+  { to: '/groups', icon: NavPeople, label: '소모임' },
+  { to: '/profile', icon: NavProfile, label: '마이페이지' },
+];
+
+/** 대화 홈이 켜져 있을 때: 온주(대화) · 루틴(기존 홈) · 통계 · 소모임 · 마이 */
+const CHAT_NAV_ITEMS: NavItem[] = [
+  { to: '/', image: '/brand/onju-tree-logo.webp', label: '온주' },
+  { to: '/routine', icon: NavRoutine, label: '루틴', matchPaths: ['/goals', '/review', '/faith-notes'] },
+  { to: '/stats', icon: NavBars, label: '통계' },
+  { to: '/groups', icon: NavPeople, label: '소모임' },
+  { to: '/profile', icon: NavProfile, label: '마이' },
 ];
 
 /** 하단 네비를 숨기는 경로 — 루트 하단 패딩(네비 자리)도 이 경로들에선 제거 */
@@ -121,13 +127,12 @@ function BottomNav() {
   if (isNavHidden(location.pathname)) return null;
 
   const isActive = (item: NavItem) => {
-    if (item.to === '/') {
-      return location.pathname === '/' || (item.matchPaths ?? []).some(p => location.pathname.startsWith(p));
-    }
-    return location.pathname.startsWith(item.to);
+    if (location.pathname === item.to) return true;
+    if (item.to !== '/' && location.pathname.startsWith(item.to)) return true;
+    return (item.matchPaths ?? []).some(p => location.pathname.startsWith(p));
   };
 
-  const flatItems = NAV_GROUPS.flat();
+  const flatItems = isChatHomeEnabled() ? CHAT_NAV_ITEMS : NAV_ITEMS;
 
   return (
     <nav aria-label="주요 메뉴" className="bottom-paper-nav fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto safe-bottom">
@@ -150,7 +155,9 @@ function BottomNav() {
                   />
                 )}
                 <motion.div className="relative flex h-8 items-center" whileTap={{ scale: 1.14, rotate: -3 }} transition={{ duration: 0.08 }}>
-                  <Icon size={23} strokeWidth={active ? 2.4 : 1.8} />
+                  {Icon
+                    ? <Icon size={23} strokeWidth={active ? 2.4 : 1.8} />
+                    : <img src={item.image} alt="" className={`h-[26px] w-[26px] rounded-full mix-blend-multiply transition-opacity ${active ? '' : 'opacity-55 grayscale-[35%]'}`} />}
                 </motion.div>
                 <span className={`relative ${active ? 'font-bold' : ''}`}>{item.label}</span>
               </NavLink>
@@ -193,7 +200,8 @@ function AppRoutes() {
             <Route path="*" element={<Navigate to="/onboarding" replace />} />
           ) : (
             <>
-              <Route path="/" element={<PageTransition><Dashboard /></PageTransition>} />
+              <Route path="/" element={<PageTransition>{isChatHomeEnabled() ? <ChatHome /> : <Dashboard />}</PageTransition>} />
+              <Route path="/routine" element={isChatHomeEnabled() ? <PageTransition><Dashboard /></PageTransition> : <Navigate to="/" replace state={null} />} />
               <Route path="/stats" element={<PageTransition><Stats /></PageTransition>} />
           <Route path="/goals" element={<PageTransition><Goals /></PageTransition>} />
           <Route path="/goals/conflicts" element={<PageTransition><GoalConflicts /></PageTransition>} />

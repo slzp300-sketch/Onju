@@ -4,6 +4,7 @@ import LoadingSpinner from '../components/ui/LoadingSpinner';
 import { useHabitStore } from '../store/habitStore';
 import HabitFocusMode from '../components/routines/HabitFocusMode';
 import TwoMinuteMode from '../components/routines/TwoMinuteMode';
+import { routineHomePath } from '../lib/chatHomeFlag';
 
 /**
  * 위젯 딥링크용 습관 타이머 호스트 페이지.
@@ -17,10 +18,10 @@ export default function HabitTimer() {
   const dataHydrated = useUIStore(s => s.dataHydrated);
 
   if (!habit) {
-    return dataHydrated ? <Navigate to="/" replace /> : <LoadingSpinner />;
+    return dataHydrated ? <Navigate to={routineHomePath()} replace /> : <LoadingSpinner />;
   }
 
-  const close = () => navigate('/', { replace: true });
+  const close = () => navigate(routineHomePath(), { replace: true });
   return params.get('mode') === 'twomin'
     ? <TwoMinuteMode habit={habit} onClose={close} />
     : <HabitFocusMode habit={habit} onClose={close} />;

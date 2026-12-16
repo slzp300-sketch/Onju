@@ -9,6 +9,7 @@ import { useLocalNow } from '../hooks/useLocalNow';
 import { today } from '../utils/date';
 import { toast } from '../store/toastStore';
 import GoalConnectionActions from '../components/goals/GoalConnectionActions';
+import { routineHomePath } from '../lib/chatHomeFlag';
 
 export default function GoalConnect() {
   const { id } = useParams();
@@ -64,8 +65,8 @@ function GoalConnectEditor() {
         {(item.archivedAt || ('isActive' in item && !item.isActive)) && <p className="text-caption1 text-label-alt mt-1">보관 중 · 연결을 바꿔도 자동으로 다시 시작하지 않아요</p>}
         <GoalConnectionActions item={item} goalId={goal.id} />
       </div>)}
-      {hasPersonal && <Button fullWidth className="mt-4" onClick={() => navigate('/', { state: { homeTab: 'personal' } })}>{mixedCategory ? '개인 습관 실천하기' : '홈에서 실천하기'}</Button>}
-      {hasFaith && <Button fullWidth className="mt-4" onClick={() => navigate('/', { state: { homeTab: 'faith' } })}>{mixedCategory ? '신앙 루틴 실천하기' : '홈에서 실천하기'}</Button>}
+      {hasPersonal && <Button fullWidth className="mt-4" onClick={() => navigate(routineHomePath(), { state: { homeTab: 'personal' } })}>{mixedCategory ? '개인 습관 실천하기' : '홈에서 실천하기'}</Button>}
+      {hasFaith && <Button fullWidth className="mt-4" onClick={() => navigate(routineHomePath(), { state: { homeTab: 'faith' } })}>{mixedCategory ? '신앙 루틴 실천하기' : '홈에서 실천하기'}</Button>}
     </section>}
     {expired ? <p className="text-body2 text-label-alt">기간이 끝난 목표예요. 기간을 수정한 뒤 실천을 연결해주세요.</p> : <>
       <Button fullWidth onClick={() => navigate(`${faith ? '/faith-routines/new' : '/habits/new'}?goal=${goal.id}`)}>새 {noun} 만들기</Button>
