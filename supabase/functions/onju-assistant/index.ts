@@ -48,9 +48,10 @@ Deno.serve(async (req) => {
     try { body = JSON.parse(raw) } catch { return json(400, { error: 'invalid_request' }) }
 
     const adminDb = createClient(url, serviceKey, { auth: quiet })
-    const anthropic = new Anthropic({ apiKey, maxRetries: 1, timeout: 60_000 })
+    const anthropic = new Anthropic({ apiKey, maxRetries: 0, timeout: 60_000 })
     const result = await handleRequest(body, {
       config,
+      userId,
       provider: createAnthropicProvider(anthropic as unknown as AnthropicMessagesClient),
       store: createStore(adminDb as unknown as RpcClient, userId),
       records: timeZone => createRecordSource(userDb as unknown as UserDb, userId, timeZone),

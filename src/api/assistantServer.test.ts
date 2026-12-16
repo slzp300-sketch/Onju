@@ -45,22 +45,23 @@ describe('변경 제안 검사', () => {
       { action: 'create_habit', title: ' 저녁 스트레칭 ', days: [5, 1, 3, 1], when: '퇴근 후', two_minute_habit: '매트 펴기', goal_id: uid(50) },
       { action: 'update_practice', id: uid(1), days: [1, 2, 3, 4, 5], when: '아침' },
       { action: 'archive_practice', id: uid(2) },
-      { action: 'create_goal', title: '나는 꾸준히 기록하는 사람이야', category: 'faith', end_date: '2027-01-15' },
-      { action: 'update_goal', id: uid(50), end_date: '2027-01-31' },
+      { action: 'create_goal', title: '나는 꾸준히 기록하는 사람이야', category: 'faith', end_date: '2027-01-15', description: '가볍게 시작' },
+      { action: 'update_goal', id: uid(50), title: '나는 매일 걷는 사람이야' },
     ]);
     expect(actions).toEqual([
-      { type: 'create_practice', kind: 'habit', title: '저녁 스트레칭', emoji: '✨', days: [1, 3, 5], when: '퇴근 후', twoMinuteHabit: '매트 펴기', goalId: uid(50) },
+      { type: 'create_practice', kind: 'habit', title: '저녁 스트레칭', emoji: '✨', days: [1, 3, 5], when: '퇴근 후', twoMinuteHabit: '매트 펴기', goalId: uid(50), goalTitle: '나는 매일 몸을 움직이는 사람이야' },
       { type: 'update_practice', target: 'habit', id: uid(1), title: '아침 달리기', before: { days: [1, 3, 5] }, after: { days: [1, 2, 3, 4, 5] } },
       { type: 'archive_practice', target: 'routine', id: uid(2), title: '말씀 읽기' },
-      { type: 'create_goal', title: '나는 꾸준히 기록하는 사람이야', category: 'faith', startDate: TODAY, endDate: '2027-01-15' },
-      { type: 'update_goal', id: uid(50), title: '나는 매일 몸을 움직이는 사람이야', before: { endDate: '2026-12-31' }, after: { endDate: '2027-01-31' } },
+      { type: 'create_goal', title: '나는 꾸준히 기록하는 사람이야', category: 'faith', startDate: TODAY, endDate: '2027-01-15', description: '가볍게 시작' },
+      { type: 'update_goal', id: uid(50), title: '나는 매일 몸을 움직이는 사람이야', before: { title: '나는 매일 몸을 움직이는 사람이야' }, after: { title: '나는 매일 걷는 사람이야' } },
     ]);
     expect(actions.map(describeChange)).toEqual([
-      '습관 추가: ✨ 저녁 스트레칭 (월·수·금, 퇴근 후, 2분 습관: 매트 펴기)',
+      // 카드에 안 보이는 값이 함께 승인되지 않도록 연결 목표와 설명도 문장에 넣는다.
+      '습관 추가: ✨ 저녁 스트레칭 (월·수·금, 퇴근 후, 2분 습관: 매트 펴기, 목표 "나는 매일 몸을 움직이는 사람이야"에 연결)',
       '"아침 달리기" 수정: 요일 월·수·금 → 평일 (오늘부터 적용, 지난 기록은 그대로)',
       '"말씀 읽기" 보관: 목록에서 내리고 지난 기록은 남겨요 (언제든 복원 가능)',
-      '신앙 목표 추가: 나는 꾸준히 기록하는 사람이야 (2026-12-16 ~ 2027-01-15)',
-      '목표 "나는 매일 몸을 움직이는 사람이야" 수정: 종료일 2026-12-31 → 2027-01-31',
+      '신앙 목표 추가: 나는 꾸준히 기록하는 사람이야 (2026-12-16 ~ 2027-01-15, 설명: 가볍게 시작)',
+      '목표 "나는 매일 몸을 움직이는 사람이야" 수정: 이름 "나는 매일 몸을 움직이는 사람이야" → "나는 매일 걷는 사람이야"',
     ]);
   });
   test.each([
@@ -75,7 +76,8 @@ describe('변경 제안 검사', () => {
     ['너무 긴 이름', [{ action: 'create_habit', title: '가'.repeat(41) }], '40자 이하'],
     ['요일 범위', [{ action: 'create_habit', title: '산책', days: [7] }], '0~6'],
     ['없는 날짜', [{ action: 'create_goal', title: '목표', category: 'personal', end_date: '2027-02-30' }], '실제 달력 날짜'],
-    ['지난 종료일', [{ action: 'update_goal', id: uid(50), end_date: '2026-12-10' }], '이미 지났습니다'],
+    ['지난 종료일', [{ action: 'create_goal', title: '목표', category: 'personal', start_date: '2026-12-01', end_date: '2026-12-10' }], '이미 지났습니다'],
+    ['목표 기간 변경', [{ action: 'update_goal', id: uid(50), title: '새 이름', end_date: '2027-01-31' }], '앱의 목표 수정 화면'],
     ['분류가 다른 목표 연결', [{ action: 'create_faith_routine', title: '저녁 기도', goal_id: uid(50) }], '습관에만'],
     ['여섯 개', Array.from({ length: 6 }, (_, i) => ({ action: 'create_habit', title: `습관 ${i}` })), '최대 5개'],
   ])('%s은 거절한다', (_name, changes, message) => {
@@ -184,15 +186,16 @@ function memoryStore(memory: Memory, limit = 30): AssistantStore {
     },
     async resolveProposal(proposalId, decision, note) {
       const p = memory.proposals.find(x => x.id === proposalId);
-      if (!p) return { status: 'not_found', changed: false, actions: [], lines: [] };
-      if (p.status !== 'pending') return { status: p.status, changed: false, actions: [], lines: [] };
+      if (!p) return { status: 'not_found', changed: false, replay: false, actions: [], lines: [] };
+      if (p.status === 'accepted' && decision === 'accepted') return { status: 'accepted', changed: false, replay: true, actions: p.actions as never, lines: p.lines };
+      if (p.status !== 'pending') return { status: p.status, changed: false, replay: false, actions: [], lines: [] };
       p.status = decision; p.note = note;
-      return { status: decision, changed: true, actions: p.actions as never, lines: p.lines };
+      return { status: decision, changed: true, replay: false, actions: p.actions as never, lines: p.lines };
     },
     async reportProposal(proposalId, result, note) {
       const p = memory.proposals.find(x => x.id === proposalId);
       if (!p) return { status: 'not_found', changed: false };
-      if (p.status !== 'accepted') return { status: p.status, changed: false };
+      if (p.status !== 'accepted' && !(p.status === 'applied' && result === 'undone')) return { status: p.status, changed: false };
       p.status = result; p.note = note;
       return { status: result, changed: true };
     },
@@ -224,9 +227,9 @@ describe('대화 처리', () => {
   let memory: Memory;
   let consent: string | null;
   let logs: Record<string, unknown>[];
-  const config = loadConfig(() => undefined);
+  const config = loadConfig(name => name === 'ONJU_ASSISTANT_ENABLED' ? 'on' : undefined);
   const deps = (provider: EngineDeps['provider'], extra: Partial<EngineDeps> = {}): EngineDeps => ({
-    config, provider, store: memoryStore(memory), records: () => fakeSource(), consentVersion: async () => consent, now: () => NOW, log: e => { logs.push(e); }, ...extra,
+    config, userId: uid(900), provider, store: memoryStore(memory), records: () => fakeSource(), consentVersion: async () => consent, now: () => NOW, log: e => { logs.push(e); }, ...extra,
   });
   const message = (n: number, text: string, extra: Record<string, unknown> = {}) => ({ type: 'message', requestId: uid(n), text, timeZone: 'Asia/Seoul', ...extra });
   const propose = { name: 'propose_changes', input: { changes: [{ action: 'create_habit', title: '저녁 스트레칭', days: [1, 3, 5] }] } };
@@ -236,7 +239,9 @@ describe('대화 처리', () => {
     expect(config).toMatchObject({ dailyTurnLimit: 30, deepDailyTurnLimit: 5, modes: { chat: { model: 'claude-sonnet-5-5' }, deep: { model: 'claude-opus-5-5' } } });
     expect(() => loadConfig(n => n === 'ONJU_ASSISTANT_CHAT_MODEL' ? 'some-unpriced-model' : undefined)).toThrow('assistant_config_invalid');
     expect(() => loadConfig(n => n === 'ONJU_ASSISTANT_DAILY_LIMIT' ? '0' : undefined)).toThrow('assistant_config_invalid');
-    expect(loadConfig(n => n === 'ONJU_ASSISTANT_ENABLED' ? 'off' : undefined).enabled).toBe(false);
+    // 설정이 없으면 꺼져 있다(운영에 올린 직후 가입자가 함수를 직접 불러 유료 API를 쓰지 못하게).
+    expect(loadConfig(() => undefined)).toMatchObject({ enabled: false, userDailyUsdCap: 1, globalDailyUsdCap: 5, allowedUsers: [] });
+    expect(loadConfig(n => n === 'ONJU_ASSISTANT_ALLOWED_USERS' ? ` ${uid(1).toUpperCase()}, ${uid(2)} ` : undefined).allowedUsers).toEqual([uid(1), uid(2)]);
     expect(costOf('claude-sonnet-5-5', { inputTokens: 1_000_000, outputTokens: 1_000_000, cacheReadTokens: 1_000_000, cacheWriteTokens: 1_000_000 })).toBeCloseTo(14.6);
     expect(costOf('claude-opus-5-5', { inputTokens: 1_000_000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 })).toBe(4);
   });
@@ -284,9 +289,17 @@ describe('대화 처리', () => {
 
     const accepted = await handleRequest({ type: 'resolve', proposalId: proposal.id, decision: 'accept' }, deps(provider));
     expect(accepted).toMatchObject({ status: 200, body: { status: 'accepted', actions: proposal.actions, lines: proposal.lines } });
-    // 두 번 누르거나 다른 기기에서 다시 눌러도 내용은 다시 나가지 않는다.
+    expect(accepted.body.alreadyAccepted).toBe(false);
+    // 승인 응답이 끊겼을 수 있으므로, 앱이 반영을 보고하기 전에는 같은 승인에 같은 목록을 다시 준다(다시 받았다고 표시).
     const again = await handleRequest({ type: 'resolve', proposalId: proposal.id, decision: 'accept' }, deps(provider));
-    expect(again).toEqual({ status: 409, body: { error: 'proposal_not_pending', status: 'accepted' } });
+    expect(again).toMatchObject({ status: 200, body: { status: 'accepted', alreadyAccepted: true, actions: proposal.actions, lines: proposal.lines } });
+    // 승인만으로는 모델에게 "반영됐다"고 알리지 않는다. 앱이 반영을 보고해야 그렇게 알린다.
+    expect(memory.proposals[0].note).toContain('아직 확인되지 않았어요');
+    expect((await handleRequest({ type: 'report', proposalId: proposal.id, result: 'applied' }, deps(provider))).body).toEqual({ status: 'applied' });
+    expect(memory.proposals[0].note).toBe('[앱 알림] 사용자가 카드에서 방금 제안을 승인했고, 앱이 반영했어요.');
+    // 반영을 보고한 뒤에는 다시 눌러도(다른 기기 포함) 내용이 나가지 않는다.
+    expect(await handleRequest({ type: 'resolve', proposalId: proposal.id, decision: 'accept' }, deps(provider))).toEqual({ status: 409, body: { error: 'proposal_not_pending', status: 'applied' } });
+    expect((await handleRequest({ type: 'report', proposalId: proposal.id, result: 'failed' }, deps(provider))).status).toBe(409);
     expect((await handleRequest({ type: 'report', proposalId: proposal.id, result: 'undone' }, deps(provider))).body).toEqual({ status: 'undone' });
     expect((await handleRequest({ type: 'report', proposalId: proposal.id, result: 'undone' }, deps(provider))).status).toBe(409);
     // 다음 말에 "되돌렸다"는 사실이 앱 알림으로 붙는다.
@@ -345,6 +358,44 @@ describe('대화 처리', () => {
     expect(memory.turns[0].cost).toBeGreaterThan(config.modes.chat.turnCostCapUsd);
   });
 
+  test('다음 호출의 예상 비용을 더하면 한도를 넘을 때도 미리 멈춘다', async () => {
+    // 첫 호출 약 $0.12. 아직 한도($0.15) 아래지만 다음 호출의 최대 출력 비용($0.04)을 더하면 넘는다.
+    const { provider, requests } = scripted([{ tools: [{ name: 'get_overview', input: {} }], outputTokens: 12000 }, { text: '부르면 안 되는 호출' }]);
+    await handleRequest(message(1, '길게 생각해 줘'), deps(provider));
+    expect(requests.length).toBe(1);
+    expect(memory.turns[0].cost).toBeLessThan(config.modes.chat.turnCostCapUsd);
+  });
+
+  test('답 하나의 시간 예산이 얼마 남지 않으면 더 부르지 않고, 호출마다 남은 시간만큼만 기다린다', async () => {
+    let clock = NOW.getTime();
+    const { provider, requests } = scripted([{ tools: [{ name: 'get_overview', input: {} }] }, { tools: [{ name: 'get_overview', input: {} }] }, { text: '부르면 안 되는 호출' }]);
+    const slow: EngineDeps['provider'] = { id: 'anthropic', generate: async request => { clock += 50_000; return provider.generate(request); } };
+    const result = await handleRequest(message(1, '오래 걸리는 질문'), deps(slow, { now: () => new Date(clock) }));
+    expect(requests.map(r => r.timeoutMs)).toEqual([60_000, 50_000]);
+    expect(result).toMatchObject({ status: 200, body: { text: '제가 답을 준비하지 못했어요. 다시 한 번 말씀해 주시겠어요?' } });
+  });
+
+  test('시간 초과로 끊긴 호출은 과금됐을 수 있어 예상 비용을 쓴 것으로 적는다', async () => {
+    const { provider } = scripted([{ error: new ProviderError('timeout') }]);
+    const result = await handleRequest(message(1, '안녕'), deps(provider));
+    expect(result.status).toBe(503);
+    expect(memory.turns[0]).toMatchObject({ status: 'failed' });
+    expect(memory.turns[0].cost).toBeGreaterThan(0.04);
+    // 모델에 닿기 전에 거절된 요청(잘못된 요청 등)은 비용 0으로 남는다.
+    memory.turns = [];
+    await handleRequest(message(2, '안녕'), deps(scripted([{ error: new ProviderError('auth') }]).provider));
+    expect(memory.turns[0].cost).toBe(0);
+  });
+
+  test('시험 사용자 목록이 있으면 그 사용자만 쓸 수 있다', async () => {
+    const { provider, requests } = scripted([{ text: '안녕하세요' }]);
+    const closed = { ...config, allowedUsers: [uid(901)] };
+    expect(await handleRequest(message(1, '안녕'), deps(provider, { config: closed }))).toMatchObject({ status: 403, body: { error: 'assistant_not_open' } });
+    expect((await handleRequest({ type: 'status' }, deps(provider, { config: closed }))).status).toBe(403);
+    expect(requests.length).toBe(0);
+    expect((await handleRequest(message(2, '안녕'), deps(provider, { config: closed, userId: uid(901) }))).status).toBe(200);
+  });
+
   test('하루 한도·동시 요청·같은 요청 재전송을 안내하고 모델을 부르지 않는다', async () => {
     const { provider, requests } = scripted([{ text: '답' }]);
     const d = { ...deps(provider), store: memoryStore(memory, 1) };
@@ -392,7 +443,7 @@ describe('대화 처리', () => {
   test('잘못된 요청과 꺼진 상태를 구분해 거절한다', async () => {
     const { provider, requests } = scripted([]);
     for (const body of [null, {}, { type: 'message', requestId: 'x', text: '안녕' }, message(1, ''), message(1, '가'.repeat(1001)), message(1, '안녕', { mode: 'fast' }),
-      message(1, '안녕', { conversationId: 'abc' }), { type: 'resolve', proposalId: uid(1), decision: 'maybe' }, { type: 'report', proposalId: uid(1), result: 'applied' }]) {
+      message(1, '안녕', { conversationId: 'abc' }), { type: 'resolve', proposalId: uid(1), decision: 'maybe' }, { type: 'report', proposalId: uid(1), result: 'done' }]) {
       expect((await handleRequest(body, deps(provider))).status).toBe(400);
     }
     expect((await handleRequest({ type: 'resolve', proposalId: uid(1), decision: 'accept' }, deps(provider))).status).toBe(404);
@@ -406,16 +457,19 @@ describe('Anthropic 연결', () => {
   test('요청은 강제 도구 호출 없이 캐시를 켜고, 받은 블록을 그대로 돌려보낸다', async () => {
     const sent: Record<string, unknown>[] = [];
     const raw = [{ type: 'thinking', thinking: '', signature: 'abc' }, { type: 'text', text: '찾아볼게요' }, { type: 'tool_use', id: 'toolu_1', name: 'get_overview', input: {} }];
-    const provider = createAnthropicProvider({ messages: { async create(params) {
-      sent.push(params);
+    const options: unknown[] = [];
+    const provider = createAnthropicProvider({ messages: { async create(params, option) {
+      sent.push(params); options.push(option);
       return { content: raw, stop_reason: 'tool_use', usage: { input_tokens: 10, output_tokens: 20, cache_creation_input_tokens: 30, cache_read_input_tokens: null } };
     } } });
     const base = { model: 'claude-sonnet-5-5', system: '안내', tools: TOOLS, maxTokens: 4000, effort: 'low' as const };
-    const first = await provider.generate({ ...base, items: [{ role: 'user', text: '안녕' }], allowTools: true });
+    const first = await provider.generate({ ...base, items: [{ role: 'user', text: '안녕' }], allowTools: true, timeoutMs: 45_000 });
     expect(first).toMatchObject({ stop: 'tool', item: { text: '찾아볼게요', toolCalls: [{ id: 'toolu_1', name: 'get_overview', input: {} }], raw }, usage: { inputTokens: 10, outputTokens: 20, cacheWriteTokens: 30, cacheReadTokens: 0 } });
-    await provider.generate({ ...base, allowTools: false, items: [{ role: 'user', text: '안녕' }, first.item, { role: 'tool', results: [{ id: 'toolu_1', content: '결과', isError: true }] },
+    await provider.generate({ ...base, allowTools: false, timeoutMs: 45_000, items: [{ role: 'user', text: '안녕' }, first.item, { role: 'tool', results: [{ id: 'toolu_1', content: '결과', isError: true }] },
       { role: 'assistant', provider: 'onju', model: 'x', text: '정해 둔 말', toolCalls: [] }] });
     expect(sent[0]).toMatchObject({ model: 'claude-sonnet-5-5', max_tokens: 4000, system: '안내', tool_choice: { type: 'auto' }, output_config: { effort: 'low' }, cache_control: { type: 'ephemeral' } });
+    // 호출마다 시간 제한을 넘기고 자동 재시도는 하지 않는다.
+    expect(options[0]).toEqual({ timeout: 45_000, maxRetries: 0 });
     expect(sent[0]).not.toHaveProperty('thinking');
     expect(sent[0]).not.toHaveProperty('temperature');
     expect((sent[0].tools as { name: string; input_schema: unknown }[])[0]).toEqual({ name: 'get_overview', description: TOOLS[0].description, input_schema: TOOLS[0].inputSchema });
@@ -427,7 +481,9 @@ describe('Anthropic 연결', () => {
   });
   test('오류는 종류만 남긴다', async () => {
     const failing = (status: number) => createAnthropicProvider({ messages: { create: async () => { throw Object.assign(new Error('비밀이 섞였을 수 있는 원문'), { status }); } } });
-    const request = { model: 'm', system: '', tools: [], items: [], maxTokens: 1, effort: 'low' as const, allowTools: true };
+    const request = { model: 'm', system: '', tools: [], items: [], maxTokens: 1, effort: 'low' as const, allowTools: true, timeoutMs: 1000 };
+    const timedOut = createAnthropicProvider({ messages: { create: async () => { throw Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' }); } } });
+    await expect(timedOut.generate(request)).rejects.toMatchObject({ kind: 'timeout' });
     for (const [status, kind] of [[400, 'bad_request'], [401, 'auth'], [429, 'rate_limited'], [529, 'overloaded'], [500, 'unavailable']] as const) {
       await expect(failing(status).generate(request)).rejects.toMatchObject({ kind, message: `provider_${kind}` });
     }

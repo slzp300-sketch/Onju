@@ -19,12 +19,10 @@ export interface GoalFields {
   /** 목표 문장(앱에서는 "나는 …하는 사람이야" 한 줄이 곧 목표 이름이다). */
   title?: string
   description?: string
-  startDate?: string
-  endDate?: string
 }
 
 export type ChangeAction =
-  | { type: 'create_practice'; kind: PracticeKind; title: string; emoji: string; days: number[]; when: string; twoMinuteHabit?: string; goalId?: string }
+  | { type: 'create_practice'; kind: PracticeKind; title: string; emoji: string; days: number[]; when: string; twoMinuteHabit?: string; goalId?: string; /** 카드에 보여 줄 연결 목표 이름 */ goalTitle?: string }
   | { type: 'update_practice'; target: PracticeTarget; id: string; title: string; before: PracticeFields; after: PracticeFields }
   | { type: 'archive_practice'; target: PracticeTarget; id: string; title: string }
   | { type: 'create_goal'; title: string; category: 'personal' | 'faith'; startDate: string; endDate: string; description?: string }
@@ -145,13 +143,13 @@ function validateOne(raw: unknown, snap: RecordSnapshot, usedIds: Set<string>, p
     const clash = snap.practices.some(p => !p.archived && p.title === title && (kind === 'habit' ? p.target === 'habit' : p.category === 'faith'))
     if (clash || pendingTitles.has(`${kind}:${title}`)) return fail(`같은 이름의 ${kind === 'habit' ? '습관' : '신앙 루틴'}이 이미 있습니다: ${title}`)
     pendingTitles.add(`${kind}:${title}`)
-    let goalId: string | undefined
+    let goalId: string | undefined, goalTitle: string | undefined
     if (raw.goal_id !== undefined && raw.goal_id !== null) {
       if (kind !== 'habit') return fail('goal_id는 습관에만 연결할 수 있습니다')
       const goal = snap.goals.find(g => g.id === raw.goal_id)
       if (!goal) return fail('goal_id에 해당하는 목표가 없습니다')
       if (goal.category !== category || goal.endDate < snap.today) return fail('끝났거나 분류가 다른 목표에는 연결할 수 없습니다')
-      goalId = goal.id
+      goalId = goal.id; goalTitle = goal.title
     }
     const twoMinuteHabit = kind === 'habit' ? text(raw, 'two_minute_habit', LIMITS.twoMinuteHabit) : undefined
     return {
@@ -160,7 +158,7 @@ function validateOne(raw: unknown, snap: RecordSnapshot, usedIds: Set<string>, p
       days: days(raw) ?? [0, 1, 2, 3, 4, 5, 6],
       when: text(raw, 'when', LIMITS.when) ?? '',
       ...(twoMinuteHabit ? { twoMinuteHabit } : {}),
-      ...(goalId ? { goalId } : {}),
+      ...(goalId ? { goalId, goalTitle } : {}),
     }
   }
 
@@ -201,19 +199,19 @@ function validateOne(raw: unknown, snap: RecordSnapshot, usedIds: Set<string>, p
   const id = claim(raw.id)
   const current = snap.goals.find(g => g.id === id)
   if (!current) return fail('id에 해당하는 목표가 없습니다. get_overview로 id를 다시 확인하세요')
-  const wanted: GoalFields = {
-    title: text(raw, 'title', LIMITS.goalTitle),
-    description: text(raw, 'description', LIMITS.description), startDate: date(raw, 'start_date'), endDate: date(raw, 'end_date'),
+  // 기간을 바꾸면 진척 수치가 달라져서, 앱의 목표 수정 화면에서 변경 전/후를 확인하고 바꾸게 한다.
+  if ((raw.start_date !== undefined && raw.start_date !== null) || (raw.end_date !== undefined && raw.end_date !== null)) {
+    return fail('목표 기간(start_date, end_date)은 여기서 바꿀 수 없습니다. 앱의 목표 수정 화면에서 사용자가 직접 바꾼다고 안내하세요')
   }
+  const wanted: GoalFields = { title: text(raw, 'title', LIMITS.goalTitle), description: text(raw, 'description', LIMITS.description) }
   const before: GoalFields = {}, after: GoalFields = {}
-  for (const key of ['title', 'description', 'startDate', 'endDate'] as const) {
+  for (const key of ['title', 'description'] as const) {
     const next = wanted[key]
     if (next === undefined || next === current[key]) continue
     before[key] = current[key]
     after[key] = next
   }
   if (!Object.keys(after).length) return fail('지금 값과 달라지는 항목이 없습니다')
-  if (after.startDate || after.endDate) checkPeriod(after.startDate ?? current.startDate, after.endDate ?? current.endDate, snap.today)
   return { type: 'update_goal', id, title: current.title, before, after }
 }
 
@@ -244,7 +242,7 @@ const quote = (v: string | undefined) => v ? `"${v}"` : '없음'
 export function describeChange(a: ChangeAction): string {
   switch (a.type) {
     case 'create_practice': {
-      const parts = [describeDays(a.days), a.when, a.twoMinuteHabit ? `2분 습관: ${a.twoMinuteHabit}` : ''].filter(Boolean)
+      const parts = [describeDays(a.days), a.when, a.twoMinuteHabit ? `2분 습관: ${a.twoMinuteHabit}` : '', a.goalId ? `목표 "${a.goalTitle ?? ''}"에 연결` : ''].filter(Boolean)
       return `${a.kind === 'habit' ? '습관' : '신앙 루틴'} 추가: ${a.emoji} ${a.title} (${parts.join(', ')})`
     }
     case 'update_practice': {
@@ -259,13 +257,11 @@ export function describeChange(a: ChangeAction): string {
     case 'archive_practice':
       return `"${a.title}" 보관: 목록에서 내리고 지난 기록은 남겨요 (언제든 복원 가능)`
     case 'create_goal':
-      return `${a.category === 'faith' ? '신앙' : '개인'} 목표 추가: ${a.title} (${a.startDate} ~ ${a.endDate})`
+      return `${a.category === 'faith' ? '신앙' : '개인'} 목표 추가: ${a.title} (${a.startDate} ~ ${a.endDate}${a.description ? `, 설명: ${a.description}` : ''})`
     case 'update_goal': {
       const parts: string[] = []
       if (a.after.title !== undefined) parts.push(`이름 ${quote(a.before.title)} → ${quote(a.after.title)}`)
       if (a.after.description !== undefined) parts.push(`설명 ${quote(a.before.description)} → ${quote(a.after.description)}`)
-      if (a.after.startDate !== undefined) parts.push(`시작일 ${a.before.startDate} → ${a.after.startDate}`)
-      if (a.after.endDate !== undefined) parts.push(`종료일 ${a.before.endDate} → ${a.after.endDate}`)
       return `목표 "${a.title}" 수정: ${parts.join(', ')}`
     }
   }

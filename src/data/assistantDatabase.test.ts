@@ -17,8 +17,8 @@ async function as(role: 'authenticated' | 'service_role' | 'anon', user: string 
   } catch (error) { await db.exec('rollback'); throw error; }
 }
 const service = (sql: string, args: unknown[] = []) => as('service_role', null, sql, args);
-const begin = async (user: string, request: string, mode = 'chat', limit = 3, deepLimit = 1, cap = 5, reserve = 0.15) =>
-  (await service('select assistant_begin_turn($1,$2,$3,$4,$5,$6,$7,30) as r', [user, request, mode, limit, deepLimit, cap, reserve]))[0].r as Record<string, unknown>;
+const begin = async (user: string, request: string, mode = 'chat', limit = 3, deepLimit = 1, cap = 5, reserve = 0.15, userCap = 1) =>
+  (await service('select assistant_begin_turn($1,$2,$3,$4,$5,$6,$8,$7,30) as r', [user, request, mode, limit, deepLimit, cap, reserve, userCap]))[0].r as Record<string, unknown>;
 const finish = (user: string, turn: unknown, status = 'done', cost = 0.01, response: unknown = { text: '답' }) =>
   service('select assistant_finish_turn($1,$2,$3,null,$4,1,10,0,0,5,$5,$6,null)', [user, turn, status, 'claude-sonnet-5-5', cost, JSON.stringify(response)]);
 const open = async (user: string, conversation: string | null, mode = 'chat', version = 'v1', maxItems = 100) =>
@@ -28,7 +28,7 @@ const append = (user: string, conversation: unknown, items: unknown[], delivered
 const propose = async (user: string, conversation: unknown) =>
   (await service("select assistant_create_proposal($1,$2,null,$3,$4) as r", [user, conversation, JSON.stringify([{ type: 'archive_practice' }]), JSON.stringify(['보관'])]))[0].r as string;
 const resolve = async (user: string, proposal: string, decision = 'accepted', maxAge = 30) =>
-  (await service('select assistant_resolve_proposal($1,$2,$3,$4,$5) as r', [user, proposal, decision, `${decision} 알림`, maxAge]))[0].r as Record<string, unknown>;
+  (await service('select assistant_resolve_proposal($1,$2,$3,$4,$5,30) as r', [user, proposal, decision, `${decision} 알림`, maxAge]))[0].r as Record<string, unknown>;
 
 beforeAll(async () => {
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
@@ -54,10 +54,12 @@ test('로그인 사용자는 장부 테이블과 서버 전용 함수에 직접 
     await expect(as('anon', null, `select * from ${table}`)).rejects.toThrow(/permission denied/);
   }
   await expect(as('authenticated', a, "insert into assistant_turns(user_id,request_id,mode,day) values($1,$2,'chat',current_date)", [a, id(1)])).rejects.toThrow(/permission denied/);
-  await expect(as('authenticated', a, 'select assistant_begin_turn($1,$2,$3,999,999,999,0,30)', [a, id(1), 'chat'])).rejects.toThrow(/permission denied/);
+  await expect(as('authenticated', a, 'select assistant_begin_turn($1,$2,$3,999,999,999,999,0,30)', [a, id(1), 'chat'])).rejects.toThrow(/permission denied/);
   await expect(as('authenticated', a, 'select assistant_usage_today($1)', [b])).rejects.toThrow(/permission denied/);
   await expect(as('authenticated', a, "select assistant_open_conversation($1,null,'chat','anthropic','s','o','v1',10,10,'')", [b])).rejects.toThrow(/permission denied/);
-  await expect(as('authenticated', a, 'select assistant_resolve_proposal($1,$2,$3,$4,30)', [a, id(1), 'accepted', ''])).rejects.toThrow(/permission denied/);
+  await expect(as('authenticated', a, 'select assistant_resolve_proposal($1,$2,$3,$4,30,30)', [a, id(1), 'accepted', ''])).rejects.toThrow(/permission denied/);
+  await expect(as('authenticated', a, 'select assistant_purge_expired(1,1)')).rejects.toThrow(/permission denied/);
+  await expect(as('authenticated', a, 'select assistant_consent_withdrawn()')).rejects.toThrow(/permission denied|trigger/);
   await expect(as('anon', null, "select assistant_set_consent('v1')")).rejects.toThrow(/permission denied/);
 });
 
@@ -107,6 +109,19 @@ test('전체 하루 비용 한도는 진행 중인 차례의 예상 비용까지
   expect(await begin(a, id(4), 'chat', 30, 5, 0.25, 0.15)).toEqual({ status: 'budget' });
 });
 
+test('한 사람이 하루에 쓴 금액이 개인 상한에 닿으면 그 사람만 내일로 넘기고, 날짜는 한국 시간으로 바뀐다', async () => {
+  await finish(a, (await begin(a, id(1), 'chat', 30, 5, 5, 0.15, 0.3)).turn_id, 'done', 0.2);
+  await finish(a, (await begin(a, id(2), 'chat', 30, 5, 5, 0.15, 0.3)).turn_id, 'done', 0.12);
+  expect(await begin(a, id(3), 'chat', 30, 5, 5, 0.15, 0.3)).toMatchObject({ status: 'daily_limit' });
+  expect(await begin(b, id(3), 'chat', 30, 5, 5, 0.15, 0.3)).toMatchObject({ status: 'ok' });
+  // 장부의 날짜는 한국 날짜다(UTC 15시에 바뀐다).
+  const korea = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  expect((await db.query("select distinct to_char(day, 'YYYY-MM-DD') as day from assistant_turns")).rows).toEqual([{ day: korea }]);
+  // 어제(한국 날짜)의 사용은 오늘의 횟수·금액 한도에 들어가지 않는다.
+  await db.query('update assistant_turns set day = day - 1 where user_id=$1', [a]);
+  expect(await begin(a, id(4), 'chat', 2, 5, 5, 0.15, 0.3)).toMatchObject({ status: 'ok', used: 1 });
+});
+
 test('멈춘 차례는 시간이 지나면 실패로 정리되고 잡아 둔 비용은 쓴 것으로 남는다', async () => {
   const stuck = await begin(a, id(1));
   await db.query("update assistant_turns set started_at = now() - interval '4 minutes' where id = $1", [stuck.turn_id]);
@@ -143,14 +158,27 @@ test('제안은 대기 중일 때 한 번만 결정되고 본인만 결정할 �
   const proposal = await propose(a, conversation);
   expect(await resolve(b, proposal)).toEqual({ status: 'not_found' });
   expect(await resolve(a, proposal)).toMatchObject({ status: 'accepted', changed: true, actions: [{ type: 'archive_practice' }], lines: ['보관'] });
-  expect(await resolve(a, proposal)).toEqual({ status: 'accepted', changed: false });
+  // 승인 응답이 사용자에게 닿지 않았을 때: 같은 승인을 다시 보내면 상태는 그대로 두고 같은 내용을 다시 준다.
+  expect(await resolve(a, proposal)).toEqual({ status: 'accepted', changed: false, replay: true, actions: [{ type: 'archive_practice' }], lines: ['보관'] });
+  expect(await resolve(b, proposal)).toEqual({ status: 'not_found' });
   expect(await resolve(a, proposal, 'declined')).toEqual({ status: 'accepted', changed: false });
+  expect((await open(a, conversation)).notes).toEqual(['accepted 알림']);
   const report = async (user: string, result: string) => (await service('select assistant_report_proposal($1,$2,$3,$4) as r', [user, proposal, result, `${result} 알림`]))[0].r;
-  expect(await report(b, 'undone')).toEqual({ status: 'not_found' });
+  expect(await report(b, 'applied')).toEqual({ status: 'not_found' });
+  expect(await report(a, 'applied')).toEqual({ status: 'applied', changed: true });
+  // 앱이 반영을 보고한 뒤에는 내용을 다시 주지 않고, 실패로 바꿀 수도 없다. 되돌리기는 받는다.
+  expect(await resolve(a, proposal)).toEqual({ status: 'applied', changed: false });
+  expect(await report(a, 'failed')).toEqual({ status: 'applied', changed: false });
   expect(await report(a, 'undone')).toEqual({ status: 'undone', changed: true });
   expect(await report(a, 'failed')).toEqual({ status: 'undone', changed: false });
+  // 다시 받을 수 있는 시간은 정해져 있다.
+  const late = await propose(a, conversation);
+  await resolve(a, late);
+  await db.query("update assistant_proposals set resolved_at = now() - interval '31 minutes' where id=$1", [late]);
+  expect(await resolve(a, late)).toEqual({ status: 'accepted', changed: false });
+  expect(await report(a, 'undone')).toEqual({ status: 'undone', changed: false });
   // 다음 차례에 모델에게 전할 알림은 마지막 상태 하나이고, 전달하면 비워진다.
-  expect((await open(a, conversation)).notes).toEqual(['undone 알림']);
+  expect((await open(a, conversation)).notes).toEqual(['undone 알림', 'accepted 알림']);
   await append(a, conversation, [{ role: 'user', text: '다음 말' }], true);
   expect((await open(a, conversation)).notes).toEqual([]);
 });
@@ -171,9 +199,25 @@ test('보관 기간이 지난 대화는 지워지고, 사용자는 자기 대화
   const oldConversation = (await open(a, null)).conversation_id;
   await append(a, oldConversation, [{ role: 'user', text: '오래된 대화' }]);
   await db.query("update assistant_conversations set updated_at = now() - interval '31 days' where id=$1", [oldConversation]);
-  const turn = await begin(a, id(1));
-  await finish(a, turn.turn_id);
+  // 떠난 사용자(a)의 오래된 대화는 다른 사용자(b)가 대화를 시작할 때도 지워진다.
+  await finish(b, (await begin(b, id(9))).turn_id);
   expect((await db.query('select count(*)::int as n from assistant_items')).rows).toEqual([{ n: 0 }]);
+  // 하루가 지난 답 사본도 누구 것이든 지운다(비용 숫자는 남긴다).
+  await db.query("update assistant_turns set started_at = now() - interval '2 days', day = day - 2");
+  const turn = await begin(a, id(1));
+  expect((await db.query('select response, cost_usd::float as cost from assistant_turns where user_id=$1', [b])).rows).toEqual([{ response: null, cost: 0.01 }]);
+  await finish(a, turn.turn_id);
+  // 예약 작업으로 따로 돌릴 수 있다.
+  const stale = (await open(b, null)).conversation_id;
+  await db.query("update assistant_conversations set updated_at = now() - interval '31 days' where id=$1", [stale]);
+  expect((await service('select assistant_purge_expired(30, 100) as n'))[0].n).toBe(1);
+  await expect(service('select assistant_purge_expired(0, 100)')).rejects.toThrow('invalid purge');
+  // 동의를 거두면 남아 있던 대화도 함께 지워진다.
+  await as('authenticated', b, "select assistant_set_consent('v1')");
+  const withdrawn = (await open(b, null)).conversation_id;
+  await append(b, withdrawn, [{ role: 'user', text: '동의를 거둘 사람의 대화' }]);
+  await as('authenticated', b, 'delete from assistant_consents');
+  expect((await db.query('select count(*)::int as n from assistant_conversations where user_id=$1', [b])).rows).toEqual([{ n: 0 }]);
 
   const mine = (await open(a, null)).conversation_id, theirs = (await open(b, null)).conversation_id;
   await append(a, mine, [{ role: 'user', text: '내 대화' }]);

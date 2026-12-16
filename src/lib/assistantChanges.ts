@@ -24,12 +24,32 @@ export interface ApplyResult {
   undo: UndoStep[];
   /** 실패했을 때 사용자에게 보여 줄 안내문 */
   message?: string;
+  /** 이 기기에서 이미 반영을 시작한 제안이라 다시 반영하지 않았다. 서버에 failed를 알리지 않는다. */
+  already?: boolean;
 }
 
 export interface UndoResult { undone: number; skipped: string[] }
 
+// 반영을 시작한 제안 id를 계정별로 기기에 남긴다. 승인 응답이 끊겨 같은 목록을 다시 받아도 두 번 반영하지 않기 위해서다.
+const APPLIED_KEY = 'onju-assistant-applied:';
+const APPLIED_KEEP = 50;
+function appliedIds(ownerId: string): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(APPLIED_KEY + ownerId) ?? '[]');
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+  } catch { return []; }
+}
+/** 이 기기에서 이미 반영을 시작한 제안인지. */
+export const wasAssistantProposalApplied = (proposalId: string, ownerId: string) => appliedIds(ownerId).includes(proposalId);
+/** 기기에 남기지 못하면(저장 공간 등) 예외가 나고, 그때는 반영하지 않는다. */
+function markApplied(proposalId: string, ownerId: string) {
+  localStorage.setItem(APPLIED_KEY + ownerId, JSON.stringify([...appliedIds(ownerId), proposalId].slice(-APPLIED_KEEP)));
+}
+
 const CHANGED = '그 사이 기록이 바뀌어서 반영하지 않았어요. 다시 말씀해 주세요.';
 const WRONG_ACCOUNT = '로그인한 계정이 바뀌어서 반영하지 않았어요.';
+const ALREADY = '이미 반영한 제안이에요. 목록에서 확인해 주세요.';
+const NOT_SAVED = '반영하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
 const sameDays = (a: number[], b: number[]) => a.length === b.length && a.every((d, i) => d === b[i]);
 const frequencyOf = (days: number[]): 'daily' | 'weekdays' | 'weekends' | null =>
@@ -67,9 +87,7 @@ function practiceMatches(item: Habit | DailyRoutine, before: PracticeFields): bo
 }
 function goalMatches(goal: MonthlyGoal, before: GoalFields): boolean {
   return (before.title === undefined || goal.title === before.title)
-    && (before.description === undefined || (goal.description ?? '') === before.description)
-    && (before.startDate === undefined || goal.startDate === before.startDate)
-    && (before.endDate === undefined || goal.endDate === before.endDate);
+    && (before.description === undefined || (goal.description ?? '') === before.description);
 }
 
 function practicePatch(target: 'habit' | 'routine', fields: PracticeFields) {
@@ -91,9 +109,8 @@ function goalPatch(fields: GoalFields): Partial<MonthlyGoal> {
   return {
     // 앱에서는 목표 이름과 "나는 …하는 사람이야" 문장이 같은 값이다.
     ...(fields.title !== undefined ? { title: fields.title, toBeStatement: fields.title } : {}),
+    // 기간은 여기서 바꾸지 않는다(변경 전/후 진척 확인이 필요해 앱의 목표 수정 화면에서만 바꾼다).
     ...(fields.description !== undefined ? { description: fields.description || undefined } : {}),
-    ...(fields.startDate !== undefined ? { startDate: fields.startDate } : {}),
-    ...(fields.endDate !== undefined ? { endDate: fields.endDate } : {}),
   };
 }
 
@@ -156,18 +173,21 @@ function applyOne(a: ChangeAction): UndoStep {
 }
 
 /**
- * 승인된 변경을 반영한다. ownerId는 승인을 누른 순간 로그인해 있던 계정이다.
- * ok가 false면 화면은 서버에 'failed'를 알리고(reportAssistantProposal), undo가 있으면 되돌리기를 제안한다.
+ * 승인된 변경을 반영한다. ownerId는 승인을 누른 순간 로그인해 있던 계정, proposalId는 승인한 제안이다.
+ * ok면 화면은 서버에 'applied'를, ok가 false면(already 제외) 'failed'를 알린다(reportAssistantProposal).
+ * undo가 있으면 되돌리기를 제안한다. 같은 제안은 이 기기에서 한 번만 반영한다.
  */
-export function applyAssistantChanges(actions: ChangeAction[], ownerId: string): ApplyResult {
+export function applyAssistantChanges(actions: ChangeAction[], ownerId: string, proposalId: string): ApplyResult {
   if (!sameAccount(ownerId)) return { ok: false, undo: [], message: WRONG_ACCOUNT };
+  if (wasAssistantProposalApplied(proposalId, ownerId)) return { ok: false, undo: [], message: ALREADY, already: true };
   if (!actions.length || !precheck(actions)) return { ok: false, undo: [], message: CHANGED };
+  try { markApplied(proposalId, ownerId); } catch { return { ok: false, undo: [], message: NOT_SAVED }; }
   const undo: UndoStep[] = [];
   try {
     for (const action of actions) undo.push(applyOne(action));
   } catch {
     // 스토어가 거절했다(기기 보관 실패, 같은 항목 저장 대기 등). 앞에서 반영된 것은 undo에 남아 있다.
-    return { ok: false, undo, message: undo.length ? '일부만 반영했어요. 목록에서 확인해 주세요.' : '반영하지 못했어요. 잠시 후 다시 시도해 주세요.' };
+    return { ok: false, undo, message: undo.length ? '일부만 반영했어요. 목록에서 확인해 주세요.' : NOT_SAVED };
   }
   return { ok: true, undo };
 }

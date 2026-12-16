@@ -17,18 +17,19 @@ export type BeginResult =
 
 export interface OpenedConversation { conversationId: string; created: boolean; mode: Mode; model: string; items: Item[]; notes: string[] }
 export interface TurnTotals { calls: number; inputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; outputTokens: number; costUsd: number }
-export type ProposalStatus = 'pending' | 'superseded' | 'expired' | 'declined' | 'accepted' | 'failed' | 'undone' | 'not_found'
+export type ProposalStatus = 'pending' | 'superseded' | 'expired' | 'declined' | 'accepted' | 'applied' | 'failed' | 'undone' | 'not_found'
+export type ReportResult = 'applied' | 'failed' | 'undone'
 
 export interface AssistantStore {
-  beginTurn(args: { requestId: string; mode: Mode; dailyLimit: number; deepDailyLimit: number; globalUsdCap: number; reserveUsd: number; retentionDays: number }): Promise<BeginResult>
+  beginTurn(args: { requestId: string; mode: Mode; dailyLimit: number; deepDailyLimit: number; globalUsdCap: number; userUsdCap: number; reserveUsd: number; retentionDays: number }): Promise<BeginResult>
   finishTurn(args: { turnId: string; status: 'done' | 'failed'; conversationId: string | null; model: string | null; totals: TurnTotals; response: unknown; error: string | null }): Promise<void>
   usageToday(): Promise<{ used: number; deepUsed: number }>
   openConversation(args: { conversationId: string | null; mode: Mode; provider: string; chatModel: string; deepModel: string; promptVersion: string; maxItems: number; maxInputTokens: number; expiredNote: string }): Promise<OpenedConversation>
   appendItems(conversationId: string, items: Item[], lastInputTokens: number | null, notesDelivered: boolean): Promise<void>
   closeConversation(conversationId: string): Promise<void>
   createProposal(conversationId: string, turnId: string, actions: ChangeAction[], lines: string[]): Promise<string>
-  resolveProposal(proposalId: string, decision: 'accepted' | 'declined', note: string, maxAgeMinutes: number): Promise<{ status: ProposalStatus; changed: boolean; actions: ChangeAction[]; lines: string[] }>
-  reportProposal(proposalId: string, result: 'failed' | 'undone', note: string): Promise<{ status: ProposalStatus; changed: boolean }>
+  resolveProposal(proposalId: string, decision: 'accepted' | 'declined', note: string, maxAgeMinutes: number, replayMinutes: number): Promise<{ status: ProposalStatus; changed: boolean; replay: boolean; actions: ChangeAction[]; lines: string[] }>
+  reportProposal(proposalId: string, result: ReportResult, note: string): Promise<{ status: ProposalStatus; changed: boolean }>
 }
 
 type Json = Record<string, unknown>
@@ -45,7 +46,7 @@ export function createStore(db: RpcClient, userId: string): AssistantStore {
     async beginTurn(a) {
       const r = obj(await call('assistant_begin_turn', {
         p_request: a.requestId, p_mode: a.mode, p_daily_limit: a.dailyLimit, p_deep_daily_limit: a.deepDailyLimit,
-        p_global_usd_cap: a.globalUsdCap, p_reserve_usd: a.reserveUsd, p_retention_days: a.retentionDays,
+        p_global_usd_cap: a.globalUsdCap, p_user_usd_cap: a.userUsdCap, p_reserve_usd: a.reserveUsd, p_retention_days: a.retentionDays,
       }))
       switch (r.status) {
         case 'ok': return { status: 'ok', turnId: String(r.turn_id), used: num(r.used), limit: num(r.limit) }
@@ -90,10 +91,10 @@ export function createStore(db: RpcClient, userId: string): AssistantStore {
       if (typeof id !== 'string') throw new Error('assistant_store_failed:proposal')
       return id
     },
-    async resolveProposal(proposalId, decision, note, maxAgeMinutes) {
-      const r = obj(await call('assistant_resolve_proposal', { p_proposal: proposalId, p_decision: decision, p_note: note, p_max_age_minutes: maxAgeMinutes }))
+    async resolveProposal(proposalId, decision, note, maxAgeMinutes, replayMinutes) {
+      const r = obj(await call('assistant_resolve_proposal', { p_proposal: proposalId, p_decision: decision, p_note: note, p_max_age_minutes: maxAgeMinutes, p_replay_minutes: replayMinutes }))
       return {
-        status: String(r.status) as ProposalStatus, changed: r.changed === true,
+        status: String(r.status) as ProposalStatus, changed: r.changed === true, replay: r.replay === true,
         actions: Array.isArray(r.actions) ? r.actions as ChangeAction[] : [],
         lines: Array.isArray(r.lines) ? r.lines.filter((l): l is string => typeof l === 'string') : [],
       }

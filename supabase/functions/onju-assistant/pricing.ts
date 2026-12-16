@@ -12,6 +12,11 @@ const PRICES: Record<string, Price> = {
 
 export const hasPrice = (model: string) => Object.hasOwn(PRICES, model)
 
+/** 다음 호출의 예상 비용: 앞에서 보낸 부분은 캐시 읽기, 새로 붙은 부분은 캐시 쓰기, 출력은 최대치로 본다. */
+export function estimateCall(model: string, cachedTokens: number, newTokens: number, maxOutputTokens: number): number {
+  return costOf(model, { inputTokens: 0, cacheReadTokens: cachedTokens, cacheWriteTokens: newTokens, outputTokens: maxOutputTokens })
+}
+
 export function costOf(model: string, usage: Usage): number {
   const p = PRICES[model]
   if (!p) throw new Error('assistant_price_unavailable')

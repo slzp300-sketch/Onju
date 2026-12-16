@@ -14,6 +14,12 @@ export interface AssistantConfig {
   deepDailyTurnLimit: number
   /** 모든 사용자를 합친 하루 비용 한도(USD). 넘으면 그날은 모두에게 쉬어 간다고 안내한다. */
   globalDailyUsdCap: number
+  /** 한 사람이 하루에 쓸 수 있는 비용 한도(USD). 넘으면 그 사람만 내일 다시. */
+  userDailyUsdCap: number
+  /** 비어 있지 않으면 여기 적힌 사용자 id만 쓸 수 있다(출시 전 시험용). */
+  allowedUsers: string[]
+  /** 답 하나에 쓸 수 있는 전체 시간(ms). 에지 함수 응답 제한(150초)보다 짧게 둔다. */
+  turnDeadlineMs: number
   /** 사용자가 동의해야 하는 안내 버전. 처리방침이 바뀌면 올린다. */
   consentVersion: string
   /** 대화 내용 보관 기간(일). */
@@ -56,7 +62,8 @@ export function loadConfig(env: (name: string) => string | undefined): Assistant
     return config
   }
   return {
-    enabled: text('ONJU_ASSISTANT_ENABLED', 'on') === 'on',
+    // 기본은 꺼짐. 화면과 동의 화면이 나갈 때 사용자가 켠다(켜기 전에는 가입자가 함수를 직접 불러도 유료 API를 쓰지 못한다).
+    enabled: text('ONJU_ASSISTANT_ENABLED', 'off') === 'on',
     provider: 'anthropic',
     modes: {
       // 평소 대화: Sonnet 5.5, 깊은 대화(주간 돌아보기·목표 설계): Opus 5.5. 한 대화 중에는 바꾸지 않는다.
@@ -66,6 +73,9 @@ export function loadConfig(env: (name: string) => string | undefined): Assistant
     dailyTurnLimit: whole('ONJU_ASSISTANT_DAILY_LIMIT', 30, 1, 500),
     deepDailyTurnLimit: whole('ONJU_ASSISTANT_DEEP_DAILY_LIMIT', 5, 0, 500),
     globalDailyUsdCap: number('ONJU_ASSISTANT_GLOBAL_DAILY_USD', 5, 0, 10000),
+    userDailyUsdCap: number('ONJU_ASSISTANT_USER_DAILY_USD', 1, 0, 10000),
+    allowedUsers: text('ONJU_ASSISTANT_ALLOWED_USERS', '').split(',').map(v => v.trim().toLowerCase()).filter(Boolean),
+    turnDeadlineMs: 100_000,
     consentVersion: text('ONJU_ASSISTANT_CONSENT_VERSION', '2026-12-draft'),
     retentionDays: whole('ONJU_ASSISTANT_RETENTION_DAYS', 30, 1, 365),
     maxCallsPerTurn: 4,

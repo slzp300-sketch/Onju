@@ -25,6 +25,8 @@ export interface GenerateRequest {
   effort: Effort
   /** false면 도구 목록은 그대로 두고 이번 호출에서만 도구를 못 쓰게 한다(마지막 호출용). */
   allowTools: boolean
+  /** 이 호출을 기다릴 최대 시간(ms). 답 하나 전체의 시간 예산에서 남은 만큼만 준다. */
+  timeoutMs: number
 }
 export interface GenerateResult { item: AssistantItem; stop: StopKind; usage: Usage }
 
@@ -33,7 +35,7 @@ export interface ChatProvider {
   generate(request: GenerateRequest): Promise<GenerateResult>
 }
 
-export type ProviderErrorKind = 'bad_request' | 'auth' | 'rate_limited' | 'overloaded' | 'unavailable'
+export type ProviderErrorKind = 'bad_request' | 'auth' | 'rate_limited' | 'overloaded' | 'timeout' | 'unavailable'
 export class ProviderError extends Error {
   readonly kind: ProviderErrorKind
   constructor(kind: ProviderErrorKind) { super(`provider_${kind}`); this.kind = kind }
@@ -49,7 +51,7 @@ interface AnthropicMessage {
   usage: { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }
 }
 export interface AnthropicMessagesClient {
-  messages: { create(params: Record<string, unknown>): Promise<AnthropicMessage> }
+  messages: { create(params: Record<string, unknown>, options?: { timeout?: number; maxRetries?: number }): Promise<AnthropicMessage> }
 }
 
 function toMessages(items: Item[]) {
@@ -79,6 +81,8 @@ function classify(error: unknown): ProviderError {
   if (status === 401 || status === 403) return new ProviderError('auth')
   if (status === 429) return new ProviderError('rate_limited')
   if (status === 529) return new ProviderError('overloaded')
+  const name = typeof error === 'object' && error !== null ? (error as { name?: unknown }).name : undefined
+  if (status === undefined && typeof name === 'string' && /timeout/i.test(name)) return new ProviderError('timeout')
   return new ProviderError('unavailable')
 }
 
@@ -99,7 +103,8 @@ export function createAnthropicProvider(client: AnthropicMessagesClient): ChatPr
           // 마지막 블록까지 자동 캐시. 안내문·도구 목록은 모든 사용자가 같아서 함께 캐시된다.
           cache_control: { type: 'ephemeral' },
           messages: toMessages(request.items),
-        })
+          // 재시도는 하지 않는다(끊긴 요청도 과금될 수 있어 장부와 어긋난다).
+        }, { timeout: request.timeoutMs, maxRetries: 0 })
       } catch (error) {
         throw classify(error)
       }

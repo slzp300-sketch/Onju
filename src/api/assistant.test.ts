@@ -2,7 +2,7 @@
 import { expect, test, vi } from 'vitest';
 const rpc = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn() }));
 vi.mock('../lib/supabase', () => ({ supabase: { rpc: rpc.rpc, from: () => ({ delete: () => ({ eq: rpc.remove }) }), functions: { invoke: vi.fn() } } }));
-import { AssistantError, agreeAssistantConsent, fetchAssistantStatus, reportAssistantProposal, resolveAssistantProposal, sendAssistantMessage, withdrawAssistantConsent } from './assistant';
+import { ASSISTANT_CONSENT_VERSION, AssistantError, agreeAssistantConsent, fetchAssistantStatus, reportAssistantProposal, resolveAssistantProposal, sendAssistantMessage, withdrawAssistantConsent } from './assistant';
 
 const ok = (data: unknown) => vi.fn(async (body: Record<string, unknown>) => { void body; return { data, error: null }; });
 const httpError = (status: number, body: unknown) => async () => ({ data: null, error: { context: new Response(JSON.stringify(body), { status }) } });
@@ -37,8 +37,10 @@ test('서버 오류는 코드와 안내문으로, 연결 실패는 network로 �
 
 test('승인 결과의 변경 목록을 돌려주고, 거절·알림은 내용 없이 끝난다', async () => {
   const actions = [{ type: 'archive_practice', target: 'habit', id: 'h1', title: '물 마시기' }];
-  expect(await resolveAssistantProposal('p1', 'accept', ok({ status: 'accepted', actions, lines: ['보관: 물 마시기'] }))).toEqual({ actions, lines: ['보관: 물 마시기'] });
-  expect(await resolveAssistantProposal('p1', 'decline', ok({ status: 'declined' }))).toEqual({ actions: [], lines: [] });
+  expect(await resolveAssistantProposal('p1', 'accept', ok({ status: 'accepted', actions, lines: ['보관: 물 마시기'] }))).toEqual({ actions, lines: ['보관: 물 마시기'], alreadyAccepted: false });
+  // 승인 응답이 끊겨 다시 보냈을 때는 같은 목록이 다시 왔다는 표시가 붙는다.
+  expect((await resolveAssistantProposal('p1', 'accept', ok({ status: 'accepted', alreadyAccepted: true, actions, lines: [] }))).alreadyAccepted).toBe(true);
+  expect(await resolveAssistantProposal('p1', 'decline', ok({ status: 'declined' }))).toEqual({ actions: [], lines: [], alreadyAccepted: false });
   expect(await resolveAssistantProposal('p1', 'accept', httpError(409, { error: 'proposal_not_pending', status: 'accepted' })).catch(e => e)).toMatchObject({ code: 'proposal_not_pending' });
   const report = ok({ status: 'undone' });
   await reportAssistantProposal('p1', 'undone', report);
@@ -47,11 +49,15 @@ test('승인 결과의 변경 목록을 돌려주고, 거절·알림은 내용 �
 
 test('동의와 동의 철회는 로그인한 사용자 본인의 RPC로만 한다', async () => {
   rpc.rpc.mockResolvedValue({ error: null }); rpc.remove.mockResolvedValue({ error: null });
-  await agreeAssistantConsent('v1');
-  expect(rpc.rpc).toHaveBeenCalledWith('assistant_set_consent', { p_version: 'v1' });
+  await agreeAssistantConsent(ASSISTANT_CONSENT_VERSION);
+  expect(rpc.rpc).toHaveBeenCalledWith('assistant_set_consent', { p_version: ASSISTANT_CONSENT_VERSION });
+  // 서버가 요구하는 안내문 버전이 이 앱이 보여 준 것과 다르면 동의를 기록하지 않는다.
+  rpc.rpc.mockClear();
+  await expect(agreeAssistantConsent('2099-new')).rejects.toMatchObject({ code: 'consent_outdated' });
+  expect(rpc.rpc).not.toHaveBeenCalled();
   await withdrawAssistantConsent('A');
   expect(rpc.remove).toHaveBeenCalledWith('user_id', 'A');
   expect(rpc.rpc).toHaveBeenLastCalledWith('assistant_delete_my_history');
   rpc.rpc.mockResolvedValue({ error: { message: 'x' } });
-  await expect(agreeAssistantConsent('v1')).rejects.toMatchObject({ code: 'consent_failed' });
+  await expect(agreeAssistantConsent(ASSISTANT_CONSENT_VERSION)).rejects.toMatchObject({ code: 'consent_failed' });
 });

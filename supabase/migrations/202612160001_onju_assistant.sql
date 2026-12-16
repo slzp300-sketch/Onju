@@ -103,7 +103,7 @@ create table public.assistant_proposals (
   actions jsonb not null check (jsonb_typeof(actions) = 'array'),
   lines jsonb not null check (jsonb_typeof(lines) = 'array'),
   status text not null default 'pending'
-    check (status in ('pending', 'superseded', 'expired', 'declined', 'accepted', 'failed', 'undone')),
+    check (status in ('pending', 'superseded', 'expired', 'declined', 'accepted', 'applied', 'failed', 'undone')),
   -- 다음 대화 차례에 모델에게 알려 줄 사실(승인·거절·되돌리기 등). 전달하면 비운다.
   pending_note text,
   created_at timestamptz not null default now(),
@@ -123,11 +123,33 @@ revoke all on table public.assistant_conversations, public.assistant_items, publ
 -- ── 에지 함수(service_role) 전용 함수 ──────────────────────────────────────
 -- 모두 p_user(에지 함수가 로그인 토큰에서 확인한 사용자)를 받아 그 사용자의 행만 다룬다.
 
+-- 보관 기간이 지난 대화 내용(모든 사용자)과 하루가 지난 답 사본을 지운다. 비용 숫자는 남긴다.
+-- 대화 차례가 시작될 때마다 조금씩 돌고(p_limit), 예약 작업(pg_cron 등)으로 따로 돌릴 수도 있다.
+create function public.assistant_purge_expired(p_retention_days int, p_limit int) returns int
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_count int;
+begin
+  if p_retention_days is null or p_retention_days < 1 or p_limit is null or p_limit < 1 then raise exception 'invalid purge'; end if;
+  delete from public.assistant_conversations where id in (
+    select id from public.assistant_conversations
+    where updated_at < now() - make_interval(days => p_retention_days)
+    order by updated_at limit p_limit);
+  get diagnostics v_count = row_count;
+  update public.assistant_turns set response = null where id in (
+    select id from public.assistant_turns
+    where response is not null and started_at < now() - interval '1 day' limit p_limit);
+  return v_count;
+end;
+$$;
+
 -- 대화 차례 시작: 중복 요청·동시 요청·하루 한도·전체 비용 한도를 한 번에 판정하고 자리를 잡는다.
 create function public.assistant_begin_turn(
   p_user uuid, p_request uuid, p_mode text,
   p_daily_limit int, p_deep_daily_limit int,
-  p_global_usd_cap numeric, p_reserve_usd numeric, p_retention_days int
+  p_global_usd_cap numeric, p_user_usd_cap numeric, p_reserve_usd numeric, p_retention_days int
 ) returns jsonb
 language plpgsql
 set search_path = public
@@ -138,6 +160,7 @@ declare
   v_used int;
   v_deep_used int;
   v_spent numeric;
+  v_user_spent numeric;
   v_id uuid;
 begin
   if p_user is null or p_request is null or p_mode not in ('chat', 'deep') then raise exception 'invalid turn'; end if;
@@ -166,17 +189,21 @@ begin
     return jsonb_build_object('status', 'deep_limit', 'used', v_deep_used, 'limit', p_deep_daily_limit);
   end if;
 
+  -- 한 사람이 오늘 쓴 금액에도 상한을 둔다(한 계정이 전체 하루 상한을 혼자 쓰지 못하게).
+  select coalesce(sum(cost_usd), 0) into v_user_spent
+    from public.assistant_turns where user_id = p_user and day = v_day;
+  if v_user_spent >= p_user_usd_cap then
+    return jsonb_build_object('status', 'daily_limit', 'used', v_used, 'limit', p_daily_limit);
+  end if;
+
   select coalesce(sum(case when status = 'running' then reserved_usd else cost_usd end), 0) into v_spent
     from public.assistant_turns where day = v_day;
   if v_spent + p_reserve_usd > p_global_usd_cap then
     return jsonb_build_object('status', 'budget');
   end if;
 
-  -- 보관 기간이 지난 대화 내용과 하루가 지난 답 사본을 지운다(비용 숫자는 남긴다).
-  delete from public.assistant_conversations
-    where user_id = p_user and updated_at < now() - make_interval(days => p_retention_days);
-  update public.assistant_turns set response = null
-    where user_id = p_user and response is not null and started_at < now() - interval '1 day';
+  -- 보관 기간이 지난 대화는 누구 것이든 조금씩 지운다(떠난 사용자의 기록도 남지 않게).
+  perform public.assistant_purge_expired(p_retention_days, 200);
 
   insert into public.assistant_turns(user_id, request_id, mode, day, reserved_usd)
     values (p_user, p_request, p_mode, v_day, p_reserve_usd) returning id into v_id;
@@ -319,8 +346,10 @@ end;
 $$;
 
 -- 사용자가 확인 카드에서 고른 결과. 대기 중인 제안만, 한 번만 바뀐다.
+-- 승인 응답이 사용자에게 닿지 않았을 수 있으므로(연결 끊김), 앱이 반영을 보고하기 전의 승인된 제안은
+-- p_replay_minutes 안에 다시 승인을 보내면 같은 내용을 다시 돌려준다(replay). 상태는 바뀌지 않는다.
 create function public.assistant_resolve_proposal(
-  p_user uuid, p_proposal uuid, p_decision text, p_note text, p_max_age_minutes int
+  p_user uuid, p_proposal uuid, p_decision text, p_note text, p_max_age_minutes int, p_replay_minutes int
 ) returns jsonb
 language plpgsql
 set search_path = public
@@ -335,13 +364,17 @@ begin
     update public.assistant_proposals set status = 'expired', resolved_at = now() where id = p_proposal;
     return jsonb_build_object('status', 'expired');
   end if;
+  if v_row.status = 'accepted' and p_decision = 'accepted' and v_row.resolved_at >= now() - make_interval(mins => p_replay_minutes) then
+    return jsonb_build_object('status', 'accepted', 'changed', false, 'replay', true, 'actions', v_row.actions, 'lines', v_row.lines);
+  end if;
   if v_row.status <> 'pending' then return jsonb_build_object('status', v_row.status, 'changed', false); end if;
   update public.assistant_proposals set status = p_decision, resolved_at = now(), pending_note = p_note where id = p_proposal;
   return jsonb_build_object('status', p_decision, 'changed', true, 'actions', v_row.actions, 'lines', v_row.lines);
 end;
 $$;
 
--- 승인한 제안을 앱이 반영하지 못했거나(failed) 사용자가 되돌렸을 때(undone).
+-- 승인한 제안을 앱이 반영했거나(applied) 반영하지 못했거나(failed) 사용자가 되돌렸을 때(undone).
+-- applied·failed는 승인 직후에만, undone은 승인·반영 뒤에 받는다.
 create function public.assistant_report_proposal(
   p_user uuid, p_proposal uuid, p_result text, p_note text
 ) returns jsonb
@@ -351,10 +384,12 @@ as $$
 declare
   v_status text;
 begin
-  if p_result not in ('failed', 'undone') then raise exception 'invalid result'; end if;
+  if p_result not in ('applied', 'failed', 'undone') then raise exception 'invalid result'; end if;
   select status into v_status from public.assistant_proposals where id = p_proposal and user_id = p_user for update;
   if not found then return jsonb_build_object('status', 'not_found'); end if;
-  if v_status <> 'accepted' then return jsonb_build_object('status', v_status, 'changed', false); end if;
+  if v_status <> 'accepted' and not (v_status = 'applied' and p_result = 'undone') then
+    return jsonb_build_object('status', v_status, 'changed', false);
+  end if;
   update public.assistant_proposals set status = p_result, resolved_at = now(), pending_note = p_note where id = p_proposal;
   return jsonb_build_object('status', p_result, 'changed', true);
 end;
@@ -375,19 +410,35 @@ $$;
 revoke execute on function public.assistant_delete_my_history() from public, anon;
 grant execute on function public.assistant_delete_my_history() to authenticated;
 
+-- 동의를 거두면(동의 행 삭제) 남아 있던 대화 내용도 함께 지운다.
+create function public.assistant_consent_withdrawn() returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  delete from public.assistant_conversations where user_id = old.user_id;
+  update public.assistant_turns set response = null where user_id = old.user_id and response is not null;
+  return old;
+end;
+$$;
+revoke execute on function public.assistant_consent_withdrawn() from public, anon, authenticated;
+create trigger assistant_consents_withdrawn after delete on public.assistant_consents
+  for each row execute function public.assistant_consent_withdrawn();
+
 do $$
 declare
   v_fn text;
 begin
   foreach v_fn in array array[
-    'assistant_begin_turn(uuid, uuid, text, int, int, numeric, numeric, int)',
+    'assistant_purge_expired(int, int)',
+    'assistant_begin_turn(uuid, uuid, text, int, int, numeric, numeric, numeric, int)',
     'assistant_finish_turn(uuid, uuid, text, uuid, text, int, int, int, int, int, numeric, jsonb, text)',
     'assistant_usage_today(uuid)',
     'assistant_open_conversation(uuid, uuid, text, text, text, text, text, int, int, text)',
     'assistant_append_items(uuid, uuid, jsonb, int, boolean)',
     'assistant_close_conversation(uuid, uuid)',
     'assistant_create_proposal(uuid, uuid, uuid, jsonb, jsonb)',
-    'assistant_resolve_proposal(uuid, uuid, text, text, int)',
+    'assistant_resolve_proposal(uuid, uuid, text, text, int, int)',
     'assistant_report_proposal(uuid, uuid, text, text)'
   ] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', v_fn);
@@ -398,14 +449,16 @@ $$;
 
 -- ── 되돌리기(이 파일이 추가한 것만 제거) ──────────────────────────────────
 -- drop function if exists public.assistant_set_consent(text), public.assistant_delete_my_history(),
---   public.assistant_begin_turn(uuid, uuid, text, int, int, numeric, numeric, int),
+--   public.assistant_purge_expired(int, int),
+--   public.assistant_begin_turn(uuid, uuid, text, int, int, numeric, numeric, numeric, int),
 --   public.assistant_finish_turn(uuid, uuid, text, uuid, text, int, int, int, int, int, numeric, jsonb, text),
 --   public.assistant_usage_today(uuid),
 --   public.assistant_open_conversation(uuid, uuid, text, text, text, text, text, int, int, text),
 --   public.assistant_append_items(uuid, uuid, jsonb, int, boolean),
 --   public.assistant_close_conversation(uuid, uuid),
 --   public.assistant_create_proposal(uuid, uuid, uuid, jsonb, jsonb),
---   public.assistant_resolve_proposal(uuid, uuid, text, text, int),
+--   public.assistant_resolve_proposal(uuid, uuid, text, text, int, int),
 --   public.assistant_report_proposal(uuid, uuid, text, text);
 -- drop table if exists public.assistant_proposals, public.assistant_turns, public.assistant_items,
 --   public.assistant_conversations, public.assistant_consents;
+-- drop function if exists public.assistant_consent_withdrawn();

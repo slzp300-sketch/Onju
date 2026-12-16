@@ -7,15 +7,17 @@
 //   3. 답과 제안 카드 내용을 돌려준다. 실제 반영은 사용자가 버튼을 누른 뒤 앱이 한다(resolve → 앱 반영 → 필요하면 report).
 import { ChangeError, describeChange, isUuid, validateChanges, type ChangeAction } from './actions.ts'
 import type { AssistantConfig, Mode } from './config.ts'
-import { costOf } from './pricing.ts'
+import { costOf, estimateCall } from './pricing.ts'
 import { PROMPT_VERSION, SYSTEM_PROMPT } from './prompt.ts'
-import { ProviderError, type AssistantItem, type ChatProvider, type Item, type ToolCall, type ToolResult } from './provider.ts'
+import { ProviderError, type AssistantItem, type ChatProvider, type GenerateResult, type Item, type ToolCall, type ToolResult } from './provider.ts'
 import { localDate, snapshotOf, weekday, type RecordSource } from './records.ts'
 import type { AssistantStore, TurnTotals } from './store.ts'
 import { READ_TOOLS, TOOLS, ToolInputError, runReadTool } from './tools.ts'
 
 export interface EngineDeps {
   config: AssistantConfig
+  /** 로그인 토큰에서 확인한 사용자 id */
+  userId: string
   provider: ChatProvider
   store: AssistantStore
   /** 로그인한 사용자 권한으로 기록을 읽는 원천. 시간대를 받아 만든다. */
@@ -44,12 +46,17 @@ const TEXT = {
 }
 const NOTE = {
   expired: '[앱 알림] 앞의 제안은 사용자가 버튼을 누르지 않아 취소됐어요. 반영되지 않았어요.',
-  accepted: '[앱 알림] 사용자가 카드에서 방금 제안을 승인했고, 앱이 반영했어요.',
+  // 승인 시점에는 앱이 아직 반영하기 전이다. 반영됐다는 보고(applied)를 받아야 반영됐다고 알린다.
+  accepted: '[앱 알림] 사용자가 카드에서 방금 제안을 승인했어요. 앱이 반영했는지는 아직 확인되지 않았어요. 반영됐다고 말하기 전에 get_overview로 확인하세요.',
+  applied: '[앱 알림] 사용자가 카드에서 방금 제안을 승인했고, 앱이 반영했어요.',
   declined: '[앱 알림] 사용자가 카드에서 방금 제안을 거절했어요. 반영되지 않았어요.',
   failed: '[앱 알림] 사용자가 제안을 승인했지만 앱이 반영하지 못했어요. 일부만 바뀌었을 수 있으니 필요하면 get_overview로 확인하세요.',
   undone: '[앱 알림] 사용자가 되돌리기를 눌러, 방금 반영한 변경을 원래대로 돌렸어요.',
 }
 const PROPOSAL_MAX_AGE_MINUTES = 30
+/** 승인 응답이 사용자에게 닿지 않았을 때, 같은 승인을 다시 보내면 변경 목록을 다시 돌려주는 시간. */
+const ACCEPT_REPLAY_MINUTES = 30
+const MIN_CALL_MS = 10_000, MAX_CALL_MS = 60_000
 const MAX_TOOL_CALLS_PER_STEP = 8
 const INTERRUPTED = '중단되어 실행하지 못했습니다.'
 /** 한 차례에 도구 결과로 읽어 들일 수 있는 글자 수(비용 상한을 위해). */
@@ -89,6 +96,7 @@ export async function handleRequest(body: unknown, deps: EngineDeps): Promise<En
   if (!isRecord(body)) return fail(400, 'invalid_request')
   const { config } = deps
   if (!config.enabled) return fail(503, 'assistant_disabled', TEXT.unavailable)
+  if (config.allowedUsers.length && !config.allowedUsers.includes(deps.userId.toLowerCase())) return fail(403, 'assistant_not_open', TEXT.unavailable)
 
   if (body.type === 'status') {
     const [consent, usage] = await Promise.all([deps.consentVersion(), deps.store.usageToday()])
@@ -105,16 +113,20 @@ export async function handleRequest(body: unknown, deps: EngineDeps): Promise<En
   if (body.type === 'resolve') {
     if (!isUuid(body.proposalId) || (body.decision !== 'accept' && body.decision !== 'decline')) return fail(400, 'invalid_request')
     const accepted = body.decision === 'accept'
-    const result = await deps.store.resolveProposal(body.proposalId, accepted ? 'accepted' : 'declined', accepted ? NOTE.accepted : NOTE.declined, PROPOSAL_MAX_AGE_MINUTES)
+    const result = await deps.store.resolveProposal(body.proposalId, accepted ? 'accepted' : 'declined', accepted ? NOTE.accepted : NOTE.declined, PROPOSAL_MAX_AGE_MINUTES, ACCEPT_REPLAY_MINUTES)
     if (result.status === 'not_found') return fail(404, 'proposal_not_found')
-    // 이미 처리된 제안(두 번 누름, 다른 기기)은 다시 반영하지 않도록 내용을 돌려주지 않는다.
+    // 승인 응답이 닿지 않았을 수 있어(연결 끊김), 앱이 반영을 보고하기 전에는 같은 승인에 같은 목록을 다시 준다.
+    // 앱은 제안 id별로 반영 여부를 기기에 남겨 두 번 반영하지 않는다(alreadyAccepted로 알려 준다).
+    if (result.replay) return reply(200, { status: 'accepted', alreadyAccepted: true, actions: result.actions, lines: result.lines })
+    // 그 밖의 이미 처리된 제안(반영 완료, 거절, 만료 등)은 내용을 돌려주지 않는다.
     if (!result.changed) return reply(409, { error: 'proposal_not_pending', status: result.status })
-    return reply(200, { status: result.status, ...(accepted ? { actions: result.actions, lines: result.lines } : {}) })
+    return reply(200, { status: result.status, ...(accepted ? { alreadyAccepted: false, actions: result.actions, lines: result.lines } : {}) })
   }
 
   if (body.type === 'report') {
-    if (!isUuid(body.proposalId) || (body.result !== 'failed' && body.result !== 'undone')) return fail(400, 'invalid_request')
-    const result = await deps.store.reportProposal(body.proposalId, body.result, body.result === 'failed' ? NOTE.failed : NOTE.undone)
+    const kind = body.result
+    if (!isUuid(body.proposalId) || (kind !== 'applied' && kind !== 'failed' && kind !== 'undone')) return fail(400, 'invalid_request')
+    const result = await deps.store.reportProposal(body.proposalId, kind, NOTE[kind])
     if (result.status === 'not_found') return fail(404, 'proposal_not_found')
     if (!result.changed) return reply(409, { error: 'proposal_not_accepted', status: result.status })
     return reply(200, { status: result.status })
@@ -135,7 +147,7 @@ async function handleMessage(body: Record<string, unknown>, deps: EngineDeps): P
 
   const begin = await store.beginTurn({
     requestId: body.requestId, mode: requestedMode, dailyLimit: config.dailyTurnLimit, deepDailyLimit: config.deepDailyTurnLimit,
-    globalUsdCap: config.globalDailyUsdCap, reserveUsd: config.modes[requestedMode].turnCostCapUsd, retentionDays: config.retentionDays,
+    globalUsdCap: config.globalDailyUsdCap, userUsdCap: config.userDailyUsdCap, reserveUsd: config.modes[requestedMode].turnCostCapUsd, retentionDays: config.retentionDays,
   })
   if (begin.status === 'duplicate') {
     if (begin.turnStatus === 'done' && isRecord(begin.response)) return reply(200, begin.response)
@@ -174,7 +186,7 @@ async function handleMessage(body: Record<string, unknown>, deps: EngineDeps): P
         items.push(...fresh)
       }
       try {
-        outcome = await runLoop({ deps, items, conversationId, turnId: begin.turnId, mode, model, source, today, totals, toolNames })
+        outcome = await runLoop({ deps, deadline: started + config.turnDeadlineMs, items, conversationId, turnId: begin.turnId, mode, model, source, today, totals, toolNames })
       } catch (error) {
         // 저장해 둔 대화를 모델이 받아들이지 않으면(드문 경우) 그 대화를 닫고 새 대화로 한 번만 다시 시도한다.
         if (!(error instanceof ProviderError) || error.kind !== 'bad_request' || conversation.created || attempt > 0) throw error
@@ -205,7 +217,7 @@ async function handleMessage(body: Record<string, unknown>, deps: EngineDeps): P
 }
 
 interface LoopArgs {
-  deps: EngineDeps; items: Item[]; conversationId: string; turnId: string; mode: Mode; model: string
+  deps: EngineDeps; deadline: number; items: Item[]; conversationId: string; turnId: string; mode: Mode; model: string
   source: RecordSource; today: string; totals: TurnTotals; toolNames: string[]
 }
 
@@ -214,8 +226,10 @@ async function runLoop(a: LoopArgs): Promise<{ text: string; proposal: Proposal 
   const { config, store } = deps
   const settings = config.modes[a.mode]
   let proposal: Proposal | null = null, invalidProposals = 0, toolChars = 0, lastInput: number | null = null
+  // 마지막 호출 뒤에 새로 붙은 글자 수(다음 호출에서 새로 계산되는 입력의 넉넉한 어림).
+  let newChars = 0
 
-  const append = async (item: Item) => { await store.appendItems(a.conversationId, [item], lastInput, false); items.push(item) }
+  const append = async (item: Item) => { await store.appendItems(a.conversationId, [item], lastInput, false); items.push(item); newChars += JSON.stringify(item).length }
   const say = async (text: string) => { await append({ role: 'assistant', provider: 'onju', model: a.model, text, toolCalls: [] }); return text }
 
   async function runTool(call: ToolCall): Promise<ToolResult> {
@@ -248,14 +262,27 @@ async function runLoop(a: LoopArgs): Promise<{ text: string; proposal: Proposal 
   }
 
   for (let call = 1; call <= config.maxCallsPerTurn; call++) {
-    const request = { model: a.model, system: SYSTEM_PROMPT, tools: TOOLS, items, maxTokens: settings.maxTokens, effort: settings.effort, allowTools: call < config.maxCallsPerTurn }
-    // 답 하나의 비용 한도를 이미 넘겼으면 더 부르지 않는다. 요청이 정해 둔 크기를 넘으면 아예 부르지 않는다.
-    if (call > 1 && totals.costUsd >= settings.turnCostCapUsd) break
+    // 답 하나의 시간 예산이 얼마 남지 않았으면 더 부르지 않는다(함수 응답 제한 안에 끝내기 위해).
+    const remainingMs = a.deadline - deps.now().getTime()
+    if (remainingMs < MIN_CALL_MS) break
+    const request = { model: a.model, system: SYSTEM_PROMPT, tools: TOOLS, items, maxTokens: settings.maxTokens, effort: settings.effort,
+      allowTools: call < config.maxCallsPerTurn, timeoutMs: Math.min(MAX_CALL_MS, remainingMs) }
+    // 다음 호출의 예상 비용까지 더해 답 하나의 비용 한도를 넘길 것 같으면 부르지 않는다. 요청이 정해 둔 크기를 넘으면 아예 부르지 않는다.
+    const estimate = estimateCall(a.model, lastInput ?? 0, lastInput === null ? JSON.stringify(items).length : newChars, settings.maxTokens)
+    if (call > 1 && totals.costUsd + estimate > settings.turnCostCapUsd) break
     if (JSON.stringify(request.items).length > config.maxRequestChars) {
       if (call === 1) { await store.closeConversation(a.conversationId); throw new Error('turn_too_large') }
       break
     }
-    const result = await deps.provider.generate(request)
+    let result: GenerateResult
+    try {
+      result = await deps.provider.generate(request)
+    } catch (error) {
+      // 시간 초과·연결 끊김은 저쪽에서 끝까지 처리돼 과금됐을 수 있다. 예상 비용만큼 쓴 것으로 적는다.
+      if (error instanceof ProviderError && (error.kind === 'timeout' || error.kind === 'unavailable')) { totals.calls++; totals.costUsd += estimate }
+      throw error
+    }
+    newChars = 0
     totals.calls++
     totals.inputTokens += result.usage.inputTokens; totals.outputTokens += result.usage.outputTokens
     totals.cacheReadTokens += result.usage.cacheReadTokens; totals.cacheWriteTokens += result.usage.cacheWriteTokens

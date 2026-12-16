@@ -49,7 +49,7 @@ export const TOOLS: ToolDefinition[] = [
       '- update_practice: id와 바꿀 항목(title, emoji, days, when, two_minute_habit)',
       '- archive_practice: id. 기록은 남기고 목록에서 내린다',
       '- create_goal: title("나는 …하는 사람이야" 같은 한 문장이 목표 이름이 된다), category(personal|faith), end_date 필요. start_date(기본 오늘), description 선택',
-      '- update_goal: id와 바꿀 항목(title, description, start_date, end_date)',
+      '- update_goal: id와 바꿀 항목(title, description). 기간은 여기서 바꿀 수 없다(앱의 목표 수정 화면에서 사용자가 직접)',
       'days는 요일 번호 배열(0=일, 1=월 … 6=토). 생략하면 매일.',
       '삭제, 체크, 할 일, 일기, 주간 목표, 소모임은 여기서 할 수 없다. 앱 화면에서 사용자가 직접 한다.',
     ].join('\n'),
