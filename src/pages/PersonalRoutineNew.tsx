@@ -28,6 +28,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { newId } from '../utils/id';
+import { routineHomePath } from '../lib/chatHomeFlag';
 
 const tap = { whileTap: { scale: 0.94 }, transition: { type: 'spring' as const, stiffness: 600, damping: 20 } };
 const tapSm = { whileTap: { scale: 0.88 }, transition: { type: 'spring' as const, stiffness: 700, damping: 22 } };
@@ -73,7 +74,7 @@ function PersonalRoutineNewEditor({fallback}:{fallback?:PersonalRoutine}) {
     restore: v => { setBase(v.base?.id===id ? v.base : id && existing ? {...existing,revision:undefined} : undefined);
       setEntityId(v.entityId);setTitle(v.title);setEmoji(v.emoji);setWhen(v.when);setSelectedIds(v.selectedIds);setTimerEnabled(v.timerEnabled);setHabitDurations(v.habitDurations); } });
   const protection = useFormProtection(values, draft.leaveMessage);
-  const leave = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate('/'); };
+  const leave = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate(routineHomePath()); };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),

@@ -27,6 +27,7 @@ import { newId, isUuid } from '../utils/id';
 import { requestNotifPermission } from '../lib/notifyPermission';
 import { toast } from '../store/toastStore';
 import { canLinkMonthlyGoal } from '../utils/goalRules';
+import { routineHomePath } from '../lib/chatHomeFlag';
 
 const tap   = { whileTap: { scale: 0.96 }, transition: { type: 'spring' as const, stiffness: 600, damping: 20 } };
 const tapSm = { whileTap: { scale: 0.88 }, transition: { type: 'spring' as const, stiffness: 700, damping: 22 } };
@@ -142,7 +143,7 @@ function FaithRoutineNewEditor({ fallback }: { fallback?: DailyRoutine }) {
     setTimerEnabled(v.timerEnabled); setDurationSeconds(v.durationSecs); setNotifEnabled(v.notifEnabled); setNotifType(v.notifType); setNotifTimes(v.notifTimes);
   } });
   const protection = useFormProtection(values, draft.leaveMessage);
-  const leave = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate('/'); };
+  const leave = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate(routineHomePath()); };
 
   const handleToggleNotif = () => {
     if (notifEnabled) { setNotifEnabled(false); return; }

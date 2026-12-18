@@ -17,6 +17,7 @@ import ConfirmModal from '../components/ui/ConfirmModal';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import { useUIStore } from '../store/uiStore';
 import { toast } from '../store/toastStore';
+import { routineHomePath } from '../lib/chatHomeFlag';
 
 const MOOD_ICONS = { great: Laugh, good: Smile, neutral: Meh, down: Frown, bad: CloudRain };
 
@@ -30,7 +31,7 @@ export default function Diary() {
   const owner = useAuthStore(s => s.user?.id);
   const editor = useRef<DiaryEditorHandle>(null);
   const dataHydrated = useUIStore(s => s.dataHydrated);
-  const leave = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate('/'); };
+  const leave = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate(routineHomePath()); };
 
   // 통계 등에서 특정 날짜로 진입할 수 있음 (없으면 오늘)
   const initialDate = (location.state as { date?: string } | null)?.date ?? todayStr;

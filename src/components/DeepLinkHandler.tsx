@@ -5,6 +5,7 @@ import { App } from '@capacitor/app';
 import { completeNativeAuthLink, nativeAuthLinkKind } from '../lib/nativeAuthLinks';
 import { usePasswordRecoveryStore } from '../store/passwordRecoveryStore';
 import { toast } from '../store/toastStore';
+import { routineHomePath } from '../lib/chatHomeFlag';
 
 /**
  * 위젯 등에서 들어온 onju:// 딥링크를 라우팅한다(네이티브 전용, 화면 없음).
@@ -43,7 +44,7 @@ export default function DeepLinkHandler() {
         const host = u.host; // 'timer' | 'home'
         const seg = u.pathname.split('/').filter(Boolean); // ['routine','<id>']
         if (host === 'home') {
-          navigate('/');
+          navigate(routineHomePath());
         } else if (host === 'timer' && seg.length >= 2) {
           const [type, id] = seg;
           if (type === 'routine') navigate(`/routine-timer/${id}`);

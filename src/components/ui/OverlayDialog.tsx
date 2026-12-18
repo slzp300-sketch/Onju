@@ -71,7 +71,7 @@ export default function OverlayDialog({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[var(--z-scrim)] bg-[var(--scrim)]"
+            className="fixed inset-0 z-[var(--z-scrim)] bg-[var(--scrim)] backdrop-blur-[6px]"
             onClick={closeOnScrim ? onClose : undefined}
           />
           <motion.div
@@ -90,7 +90,7 @@ export default function OverlayDialog({
               'viewport-dialog fixed z-[var(--z-sheet)] overflow-y-auto overscroll-contain bg-surface shadow-overlay focus:outline-none',
               isSheet
                 ? 'viewport-sheet inset-x-0 mx-auto max-w-lg rounded-t-3xl safe-bottom'
-                : 'viewport-modal inset-x-6 mx-auto max-w-sm -translate-y-1/2 rounded-2xl',
+                : 'viewport-modal inset-x-6 mx-auto max-w-sm -translate-y-1/2 rounded-3xl',
               className,
             )}
             onClick={event => event.stopPropagation()}

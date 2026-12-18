@@ -1,4 +1,4 @@
-/* Onju · Linen / Parsley / Tomato */
+/* Onju · 먹색 / 연두 (2026-12 새 디자인) */
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
@@ -7,15 +7,16 @@
    기본 테마: grove(숲). 나무가 자라면 티어 테마 해금.
 ══════════════════════════════════════════ */
 @theme {
-  /* primary — 색연필 그린 (채도 낮춘 수풀색) */
-  --color-primary: #1F4D3A;
-  --color-primary-strong: #173B2C;
-  --color-primary-heavy: #153628;
-  --color-primary-soft: #E4E7D5;
+  /* 2026-12 새 디자인(움직이는 시안 v21 값): 먹색 + 연두 하나.
+     먹색 = 글씨·주요 버튼·선택 표시, 연두 = 강조 하나(가운데 온주 버튼·진행). */
+  --color-primary: #2D2C29;
+  --color-primary-strong: #1E1D1B;
+  --color-primary-heavy: #1E1D1B;
+  --color-primary-soft: #F1F0EC;
 
-  --color-accent: #F0876E;
-  --color-accent-soft: #F8DCC0;
-  --color-accent-ink: #153628;
+  --color-accent: #9DCB3E;
+  --color-accent-soft: #DCEBB4;
+  --color-accent-ink: #2D2C29;
 
   /* cool neutral ramp (폼·중립 UI용 그레이) */
   --color-cool-99: #fafafa;
@@ -32,46 +33,50 @@
   --color-cool-17: #262626;
   --color-cool-12: #212121;
 
-  /* text tokens — 연필 흑연 잉크 (웜 그레이) */
-  --color-label: #1F4D3A;
-  --color-label-strong: #153628;
-  --color-label-alt: #526750;
-  --color-label-assistive: #526750;
+  /* text tokens — 먹색과 따뜻한 회색 */
+  --color-label: #2D2C29;
+  --color-label-strong: #1E1D1B;
+  --color-label-alt: #6B6862;
+  --color-label-assistive: #8C8983;
 
-  /* surfaces / lines / fills — 종이 캔버스 */
-  --color-surface: #F3EADF;
-  --color-surface-alt: #FAF0E6;
-  --color-line: #DBD7C2;
-  --color-line-soft: #E7E1D3;
-  --color-fill: #EFE8DC;
-  --color-fill-strong: #DBD7C2;
+  /* surfaces / lines / fills — 흰 바탕, 옅은 돌색 면 */
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #FFFFFF;
+  --color-line: #E6E3DD;
+  --color-line-soft: #ECEAE4;
+  --color-fill: #F6F5F2;
+  --color-fill-strong: #E6E3DD;
 
-  /* status — 색연필 톤 */
-  --color-positive: #1F4D3A;
-  --color-cautionary: #805227;
-  --color-negative: #9D372B;
+  /* status — 체크 상태 색(완료 녹색·대체 노란색·쉼 빨간색)의 글씨용 진한 값 */
+  --color-positive: #3A9A4D;
+  --color-positive-soft: #D2EDC6;
+  --color-cautionary: #8A6A00;
+  --color-cautionary-soft: #FFEFA8;
+  --color-negative: #D9483B;
+  --color-negative-soft: #FBD5D0;
 
-  /* 신앙 = 빛/골드 (primary 그린과 분리) */
-  --color-faith: #1F4D3A;
-  --color-faith-soft: #F8DCC0;
+  /* 신앙 — 따로 색을 두지 않고 먹색 */
+  --color-faith: #2D2C29;
+  --color-faith-soft: #F1F0EC;
 
-  /* fonts — 본문: 고운돋움(웜 라운드 고딕), 제목·브랜드: 주아(둥근 볼드) */
-  --font-brand: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
-  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
+  /* fonts — 프리텐다드 하나 */
+  --font-brand: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
+  --font-ui: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
 
-  /* border-radius — 손으로 그린 듯 비대칭 라운딩 (크레파스 스케치) */
+  /* border-radius — 시안 값: 작은 칸 10, 입력칸 14, 작은 카드 16, 카드 22, 팝업 24.
+     버튼·고르기 칸은 알약(rounded-full) */
   --radius: 10px;
   --radius-md: 12px;
-  --radius-lg: 15px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
-  --radius-3xl: 28px;
+  --radius-lg: 14px;
+  --radius-xl: 22px;
+  --radius-2xl: 22px;
+  --radius-3xl: 24px;
 
-  /* shadows — 세피아 틴트 소프트 (종이 위 그림자) */
-  --shadow-emphasize: 0 1px 3px rgb(31 77 58 / 3%);
-  --shadow-strong: 0px 6px 16px rgba(74, 62, 34, 0.16);
-  --shadow-heavy: 0px 11px 24px rgba(74, 62, 34, 0.15);
-  --shadow-overlay: 0px 11px 24px rgba(74, 62, 34, 0.15);
+  /* shadows — 테두리 대신 얇은 윤곽 + 길고 옅은 그림자 (시안 --pane / --lift / --pop) */
+  --shadow-emphasize: inset 0 0 0 1px rgba(45, 44, 41, 0.07), 0 24px 48px -30px rgba(45, 44, 41, 0.3);
+  --shadow-strong: 0 1px 2px rgba(45, 44, 41, 0.05), 0 14px 30px -16px rgba(45, 44, 41, 0.3);
+  --shadow-heavy: 0 24px 60px -18px rgba(45, 44, 41, 0.34), 0 2px 6px rgba(45, 44, 41, 0.08);
+  --shadow-overlay: 0 24px 60px -18px rgba(45, 44, 41, 0.34), 0 2px 6px rgba(45, 44, 41, 0.08);
 
   /* type scale */
   --text-display1: 56px;
@@ -98,8 +103,8 @@
   --app-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --app-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   /* 진행바·로고 등 캔오피 면 — 크레파스 왁스 결 + 그라디언트 */
-  --gradient-canopy: linear-gradient(135deg, #315F49, #1F4D3A);
-  --gradient-hero: linear-gradient(180deg, #E4E7D5, #FAF0E6);
+  --gradient-canopy: linear-gradient(135deg, #3A3936, #2D2C29);
+  --gradient-hero: linear-gradient(180deg, #F6F5F2, #FFFFFF);
   /* 모든 성장 테마에서 파슬리 그린의 차분한 단색 버튼을 유지한다. */
   --gradient-cta: none;
 }
@@ -245,7 +250,7 @@ body {
 .week-day-card { min-height: 64px; border: 1px solid transparent; border-radius: 16px; }
 
 .week-day-card.is-selected { border-color: var(--color-primary); background: var(--color-primary); }
-.week-day-card.is-selected span { color: #FAF0E6; }
+.week-day-card.is-selected span { color: #FFFFFF; }
 
 .week-day-card.is-complete:not(.is-selected) {
   border-color: color-mix(in srgb, var(--ui-faith) 24%, var(--ui-border));
@@ -267,7 +272,6 @@ body {
   display: none;
 }
 
-.bottom-paper-nav { border-top: 1px solid var(--ui-border); background: var(--onju-paper); }
 
 .stats-paper {
   background: var(--onju-paper);
@@ -686,7 +690,7 @@ html { scroll-padding-top: calc(5rem + var(--app-safe-top)); scroll-padding-bott
 .app-shell::before { content: ''; position: fixed; inset: 0 0 auto; height: var(--app-safe-top); background: var(--color-surface-alt); z-index: 35; pointer-events: none; }
 .app-shell > .min-h-dvh, .app-shell .form-paper, .app-shell .auth-paper, .app-shell .records-paper { min-height: calc(100dvh - var(--app-safe-top)); }
 .groups-tab-backdrop, .stats-tab-backdrop { top: var(--app-safe-top); }
-.form-paper-footer, .bottom-paper-nav { left: var(--app-safe-left); right: var(--app-safe-right); }
+.form-paper-footer { left: var(--app-safe-left); right: var(--app-safe-right); }
 .viewport-dialog { max-height: calc(var(--visible-viewport-height, 100dvh) - var(--app-safe-top) - var(--app-safe-bottom) - 1rem); scroll-padding-block: 1rem; }
 .viewport-sheet { bottom: var(--keyboard-inset, 0px); left: var(--app-safe-left); right: var(--app-safe-right); }
 .viewport-modal { top: calc(var(--visible-viewport-top, 0px) + var(--app-safe-top) + (var(--visible-viewport-height, 100dvh) - var(--app-safe-top) - var(--app-safe-bottom)) / 2); }
@@ -696,20 +700,106 @@ html { scroll-padding-top: calc(5rem + var(--app-safe-top)); scroll-padding-bott
 .icon-button:hover { background: var(--color-fill); }
 .icon-button:disabled { opacity: .4; }
 .completion-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 1.5px solid var(--color-line); color: var(--color-primary); background: transparent; }
-.completion-button[aria-pressed="true"] { background: var(--color-primary); border-color: var(--color-primary); color: #FAF0E6; }
+.completion-button[aria-pressed="true"] { background: var(--color-primary); border-color: var(--color-primary); color: #FFFFFF; }
 .completion-button:disabled { opacity: .4; }
 .quiet-details > summary { cursor: pointer; min-height: 48px; padding: 12px 4px; color: var(--color-label-alt); font-size: 14px; font-weight: 600; }
 .quiet-details[open] > summary { margin-bottom: 12px; }
 .quiet-details > .space-y-5 { padding-bottom: 12px; }
-.tree-paper-card, .group-detail-hero { border-bottom: 3px solid var(--color-accent); }
-.profile-hero { background: #1F4D3A; color: #FAF0E6; border-color: #1F4D3A; border-bottom: 3px solid #F0876E; }
-.profile-hero :is(.text-label-strong,.text-label,.text-label-alt,.text-label-assistive) { color: #FAF0E6; }
-.profile-hero .profile-avatar { background: #F0876E; color: #153628; }
+.tree-paper-card, .group-detail-hero { border-bottom: 0; }
+.profile-hero { background: #2D2C29; color: #FFFFFF; border-color: #2D2C29; }
+.profile-hero :is(.text-label-strong,.text-label) { color: #FFFFFF; }
+.profile-hero :is(.text-label-alt,.text-label-assistive) { color: rgba(246, 245, 242, 0.74); }
+.profile-hero .profile-avatar { background: #9DCB3E; color: #2D2C29; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
-.goal-featured > button { background: #1F4D3A; color: #FAF0E6; }
-.goal-featured > button :is(p,span) { color: #FAF0E6 !important; }
-.goal-featured > button span.rounded-full { background: #315F49; }
-.goal-featured > button .h-1\.5 { background: #37654F; }
+.goal-featured > button { background: #2D2C29; color: #FFFFFF; }
+.goal-featured > button :is(p,span) { color: #FFFFFF !important; }
+.goal-featured > button span.rounded-full { background: rgba(255, 255, 255, 0.13); }
+.goal-featured > button .h-1\.5 { background: rgba(255, 255, 255, 0.18); }
 .goal-secondary { border-left: 3px solid var(--color-accent); }
 .form-paper-input { min-width: 0; }
+
+/* ══════════════════════════════════════════
+   2026-12 새 디자인 토대 (움직이는 시안 v21 값)
+   화면별 개편 전에도 앱 전체가 같은 결로 보이도록, 공통 부분만 여기서 맞춘다.
+══════════════════════════════════════════ */
+
+/* 아래 메뉴: 떠 있는 먹색 알약. 선택한 칸은 옅은 흰 알약, 가운데 온주는 연두 동그라미 */
+.app-dock {
+  left: calc(12px + var(--app-safe-left));
+  right: calc(12px + var(--app-safe-right));
+  bottom: calc(12px + var(--app-safe-bottom));
+  max-width: calc(28rem - 24px);
+  margin-inline: auto;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  box-shadow: 0 20px 40px -18px rgba(45, 44, 41, 0.5);
+  animation: app-dock-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+@keyframes app-dock-in { from { opacity: 0; transform: scale(0.9); } }
+.app-dock-item {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(246, 245, 242, 0.74);
+  transition: color 0.2s;
+}
+.app-dock-item.is-active { color: #FFFFFF; font-weight: 700; }
+.app-dock-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 0; }
+.app-dock-active { position: absolute; inset: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.13); }
+.app-dock-orb {
+  width: 40px;
+  height: 40px;
+  margin: -2px 0 -1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-primary);
+  transition: background-color 0.2s;
+}
+.app-dock-item.is-center.is-active .app-dock-orb { background: #B5DA62; }
+
+/* 카드: 테두리 대신 얇은 윤곽 + 길고 옅은 그림자(shadow-emphasize). 둥글기 22 */
+.paper-card, .routine-paper-group, .faith-note-card, .tree-paper-card, .stats-paper-card,
+.group-share-card, .group-paper-card, .group-detail-hero, .group-detail-card, .profile-hero,
+.profile-settings-card, .profile-theme-card, .profile-account-card, .notification-permission-card,
+.notification-setting-card, .theme-rewards-hero, .theme-reward-card, .form-paper-card,
+.records-summary-card, .records-entry-card, .monthly-goal-paper-card, .review-paper-card {
+  border-color: transparent;
+  box-shadow: var(--shadow-emphasize);
+}
+.records-entry-card { border-left-color: transparent; }
+
+/* 입력칸: 둥글기 14, 안쪽 선, 누르면 진한 선 */
+.input-base, .form-paper-input, .form-paper-field, .records-paper-editor, .notification-time-input {
+  border-radius: 14px;
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px rgba(45, 44, 41, 0.16);
+}
+.input-base:focus, .form-paper-input:focus, .form-paper-field:focus, .records-paper-editor:focus, .notification-time-input:focus {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--color-primary);
+}
+
+/* 완료 동그라미·선택 날짜: 먹색 */
+.completion-button { border-color: #CFCBC3; }
+.week-day-card.is-selected { border-color: var(--color-primary); background: var(--color-primary); }
+
+/* 제목 결: 세미볼드 + 좁은 자간 */
+h1, h2 { letter-spacing: -0.02em; }
