@@ -81,6 +81,7 @@
 /* 칸 머리 */
 .rd-pgh { display: flex; align-items: center; gap: 10px; }
 .rd-pic { width: 46px; height: 46px; border-radius: 14px; background: rgba(255, 255, 255, 0.7); display: grid; place-items: center; flex: none; color: var(--rd-mut); }
+.rd-pic svg { width: 30px; height: 30px; }
 .rd-pgh h2 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.1; display: flex; align-items: center; }
 .rd-nowb { font-size: 12px; font-weight: 800; background: #9DCB3E; color: var(--rd-ink); padding: 3px 8px; border-radius: 999px; margin-left: 6px; letter-spacing: 0; animation: rd-pulse 2.2s infinite; }
 .rd-cnt { margin-left: auto; font-size: 15px; font-weight: 800; background: rgba(255, 255, 255, 0.7); padding: 6px 10px; border-radius: 10px; }

@@ -96,6 +96,18 @@ interface LiveSky {
   stars: number;
 }
 
+/**
+ * 지금 칸 안에서 해·달이 있을 자리(칸 너비·높이 대비 0~1). 시안 값 그대로:
+ * 시간대가 지나는 만큼 왼쪽에서 오른쪽으로(밤의 달은 오른쪽에서 왼쪽으로) 움직인다.
+ */
+export function celestialPos(period: Period, fraction: number): { x: number; y: number } {
+  const f = Math.max(0, Math.min(1, fraction));
+  if (period === 'night') return { x: 0.85 - 0.7 * f, y: 0.5 - 0.36 * Math.sin(Math.PI * f) };
+  if (period === 'am') return { x: 0.14 + 0.72 * f, y: 0.46 - 0.3 * f };
+  if (period === 'noon') return { x: 0.14 + 0.72 * f, y: 0.2 - 0.08 * Math.sin(Math.PI * f) };
+  return { x: 0.14 + 0.72 * f, y: 0.22 + 0.5 * f };
+}
+
 /** 실제 시각의 하늘. 분 단위로 서서히 바뀐다. */
 export function liveSky(minutes: number): LiveSky {
   const T = ((minutes % 1440) + 1440) % 1440;

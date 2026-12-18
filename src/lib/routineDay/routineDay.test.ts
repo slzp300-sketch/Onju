@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixedSky, isDarkSky, liveSky, periodAt, periodFraction } from './periods';
+import { celestialPos, fixedSky, isDarkSky, liveSky, periodAt, periodFraction } from './periods';
 import { buildDayItems, guessPeriod, missedItems, periodCount, type DayInput } from './dayItems';
 import type { DailyRoutine, Habit, PersonalRoutine, Todo } from '../../types';
 
@@ -123,5 +123,16 @@ describe('하루 항목 만들기', () => {
     expect(missedItems(items, 'am')).toEqual([]);
     expect(missedItems(items, 'ev').map(i => i.id)).toEqual(['h2', 't1']);
     expect(periodCount(items, 'am')).toEqual({ done: 1, total: 2 });
+  });
+});
+
+describe('해·달 자리 (시안 값)', () => {
+  it('시간대가 지날수록 해는 왼쪽→오른쪽, 밤의 달은 오른쪽→왼쪽으로 간다', () => {
+    expect(celestialPos('am', 0).x).toBeCloseTo(0.14);
+    expect(celestialPos('am', 1).x).toBeCloseTo(0.86);
+    expect(celestialPos('noon', 0.5).x).toBeCloseTo(0.5);
+    expect(celestialPos('night', 0).x).toBeCloseTo(0.85);
+    expect(celestialPos('night', 1).x).toBeCloseTo(0.15);
+    expect(celestialPos('ev', 2).x).toBeCloseTo(0.86);
   });
 });

@@ -12,7 +12,7 @@ import { useRoutineStore } from '../store/routineStore';
 import { calcStreak } from '../utils/completion';
 import { missedItems, periodCount, type DayItem } from '../lib/routineDay/dayItems';
 import {
-  DAY_START_CHOICES, PERIODS, PERIOD_LABEL, fixedSky, formatClock, isDarkSky, liveSky, mixRgb, periodFraction, periodIndex, rgb,
+  DAY_START_CHOICES, celestialPos, PERIODS, PERIOD_LABEL, fixedSky, formatClock, isDarkSky, liveSky, mixRgb, periodFraction, periodIndex, rgb,
 } from '../lib/routineDay/periods';
 import { toast } from '../store/toastStore';
 import '../components/routineDay/routineDay.css';
@@ -58,6 +58,35 @@ export default function RoutineDay() {
     });
   }, []);
 
+  // PC 마우스 휠: 한 칸씩 넘긴다. (휠 한 번은 칸 높이보다 짧아서 그냥 두면 제자리로 튕겨 떨려 보인다)
+  useEffect(() => {
+    const sn = snapRef.current;
+    if (!sn) return;
+    let sum = 0;
+    let quietAt = 0;
+    let lockUntil = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now < lockUntil) { lockUntil = Math.max(lockUntil, now + 140); return; }
+      if (now - quietAt > 220) sum = 0;
+      quietAt = now;
+      sum += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * sn.clientHeight : e.deltaY;
+      if (Math.abs(sum) < 40) return;
+      const at = Math.round(sn.scrollTop / sn.clientHeight);
+      const to = Math.max(0, Math.min(3, at + (sum > 0 ? 1 : -1)));
+      sum = 0;
+      lockUntil = now + 600;
+      if (to !== at) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        sn.scrollTo({ top: to * sn.clientHeight, behavior: reduce ? 'auto' : 'smooth' });
+      }
+    };
+    sn.addEventListener('wheel', onWheel, { passive: false });
+    return () => sn.removeEventListener('wheel', onWheel);
+  }, []);
+
   const goPage = (i: number) => {
     const sn = snapRef.current;
     if (!sn) return;
@@ -96,7 +125,16 @@ export default function RoutineDay() {
   // 지금 칸 = 실제 시각의 하늘(계속 서서히 변함), 다른 칸 = 그 시간대 고정 색
   const live = liveSky(minutes);
   const skies: PageSky[] = PERIODS.map((k, i) => {
-    if (i === curIdx) return { top: rgb(live.top), bottom: rgb(live.bottom), dark: isDarkSky(live.top), stars: live.stars, sun: live.sun, moon: live.moon };
+    if (i === curIdx) {
+      // 색·별·해 색깔은 실제 시각, 자리는 시안처럼 이 시간대가 지난 만큼 칸을 가로지른다
+      const at = celestialPos(k, periodFraction(k, minutes, dayStart));
+      const night = k === 'night' || live.sun.opacity === 0;
+      return {
+        top: rgb(live.top), bottom: rgb(live.bottom), dark: isDarkSky(live.top), stars: live.stars,
+        sun: night ? undefined : { ...live.sun, ...at },
+        moon: night ? { ...at, opacity: 1 } : undefined,
+      };
+    }
     const f = fixedSky(k);
     return { top: rgb(f.top), bottom: rgb(f.bottom), dark: isDarkSky(f.top), stars: k === 'night' ? 1 : 0 };
   });

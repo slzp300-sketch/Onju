@@ -1,5 +1,4 @@
-import type { CSSProperties } from 'react';
-import { Sunrise, Sun, Sunset, Moon } from '../../icons';
+import type { CSSProperties, JSX } from 'react';
 import type { DayItem } from '../../lib/routineDay/dayItems';
 import { PERIOD_LABEL, type Period } from '../../lib/routineDay/periods';
 import pebIdle from '../../assets/pebble/idle.webp';
@@ -7,7 +6,21 @@ import pebSleepy from '../../assets/pebble/sleepy.webp';
 import pebHop from '../../assets/pebble/hop.webp';
 import pebProud from '../../assets/pebble/proud.webp';
 
-const ICON: Record<Period, typeof Sun> = { am: Sunrise, noon: Sun, ev: Sunset, night: Moon };
+/** 칸 머리 그림 (시안 그대로) */
+const ICON: Record<Period, JSX.Element> = {
+  am: (
+    <svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="16" r="5" fill="#D9D6CF" /><path d="M4 20h18" stroke="#9DCB3E" strokeWidth="2" strokeLinecap="round" /><path d="M13 6v3M6.5 9l2 2M19.5 9l-2 2" stroke="#8C8983" strokeWidth="1.8" strokeLinecap="round" /></svg>
+  ),
+  noon: (
+    <svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="5.5" fill="#D9D6CF" /><path d="M13 2.5v3M13 20.5v3M2.5 13h3M20.5 13h3M5.6 5.6l2.1 2.1M18.3 18.3l2.1 2.1M5.6 20.4l2.1-2.1M18.3 7.7l2.1-2.1" stroke="#8C8983" strokeWidth="1.8" strokeLinecap="round" /></svg>
+  ),
+  ev: (
+    <svg viewBox="0 0 26 26" fill="none"><path d="M6 18a7 7 0 0 1 14 0z" fill="#8C8983" /><path d="M3 18h20M7 21.5h12" stroke="#6B6862" strokeWidth="1.8" strokeLinecap="round" /><path d="M13 5v3M6 9l1.6 1.6M20 9l-1.6 1.6" stroke="#8C8983" strokeWidth="1.8" strokeLinecap="round" /></svg>
+  ),
+  night: (
+    <svg viewBox="0 0 26 26" fill="none"><path d="M17.5 17.5A8 8 0 0 1 9 5a8 8 0 1 0 8.5 12.5z" fill="#E4E1DA" stroke="#8C8983" strokeWidth="1.5" /><circle cx="19" cy="7" r="1.3" fill="#9DCB3E" /><circle cx="22" cy="11.5" r="1" fill="#9DCB3E" /></svg>
+  ),
+};
 
 export interface BuddyReaction { kind: 'hop' | 'joy'; tip?: string; n: number }
 
@@ -89,7 +102,6 @@ function Track({ period, when, fraction, reaction, onBuddy }: Pick<Props, 'perio
 }
 
 export default function PeriodPage({ period, when, fraction, items, sky, justChecked, reaction, onToggle, onBuddy }: Props) {
-  const Icon = ICON[period];
   const done = items.filter(x => x.state !== 'none').length;
   const style = { '--rd-top': sky.top, '--rd-bottom': sky.bottom, '--rd-stars': sky.stars } as CSSProperties;
   return (
@@ -103,7 +115,7 @@ export default function PeriodPage({ period, when, fraction, items, sky, justChe
         <i aria-hidden="true" className="rd-cel is-moon" style={{ left: `${sky.moon.x * 100}%`, top: `${sky.moon.y * 100}%`, opacity: sky.moon.opacity }} />
       )}
       <div className="rd-pgh">
-        <span className="rd-pic" aria-hidden="true"><Icon size={24} strokeWidth={1.9} /></span>
+        <span className="rd-pic" aria-hidden="true">{ICON[period]}</span>
         <h2>{PERIOD_LABEL[period]}{when === 'now' && <span className="rd-nowb">지금</span>}</h2>
         <b className={`rd-cnt${items.length && done === items.length ? ' is-all' : ''}`}>{done}/{items.length}</b>
       </div>
