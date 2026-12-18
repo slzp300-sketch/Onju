@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { format } from 'date-fns';
+import { ko } from 'date-fns/locale';
+import { Flame, Plus, X } from '../icons';
+import OverlayDialog from '../components/ui/OverlayDialog';
+import PeriodPage, { type BuddyReaction } from '../components/routineDay/PeriodPage';
+import MissedBar from '../components/routineDay/MissedBar';
+import { useRoutineDay } from '../hooks/useRoutineDay';
+import { useHabitStore } from '../store/habitStore';
+import { useRoutineStore } from '../store/routineStore';
+import { calcStreak } from '../utils/completion';
+import { missedItems, periodCount, type DayItem } from '../lib/routineDay/dayItems';
+import {
+  PERIODS, PERIOD_LABEL, SKY_GRADIENT, formatClock, isDarkSky, periodFraction, periodIndex, skyColorAt,
+} from '../lib/routineDay/periods';
+import { toast } from '../store/toastStore';
+import '../components/routineDay/routineDay.css';
+
+const ADD_OPTIONS = [
+  { label: '습관 추가', sub: '매일·요일마다 하는 한 가지', to: '/habits/new' },
+  { label: '신앙 루틴 추가', sub: '기도·말씀 같은 신앙 습관', to: '/faith-routines/new' },
+  { label: '루틴 묶음 만들기', sub: '습관 여러 개를 순서대로', to: '/personal-routines/new' },
+  { label: '오늘 할 일 추가', sub: '오늘 한 번 하는 일', to: '/todos/new' },
+];
+
+/** 새 디자인 루틴 화면: 아침·점심·저녁·밤 네 칸을 아래로 넘기는 하루. */
+export default function RoutineDay() {
+  const navigate = useNavigate();
+  const { minutes, date, current, items, toggle, moveToNow, saveFailed } = useRoutineDay();
+  const { habits, habitLogs } = useHabitStore();
+  const { faithRoutines, logs } = useRoutineStore();
+  const streak = calcStreak(faithRoutines, logs, date, habits, habitLogs).current;
+
+  const snapRef = useRef<HTMLDivElement>(null);
+  const [page, setPage] = useState(() => periodIndex(current));
+  const [skyPct, setSkyPct] = useState(() => periodIndex(current) * 25);
+  const [justChecked, setJustChecked] = useState<string | null>(null);
+  const [reaction, setReaction] = useState<BuddyReaction | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const addTitle = useId();
+  const curIdx = periodIndex(current);
+
+  // 처음 열 때와 시간대가 바뀔 때 지금 시간대 칸으로
+  useLayoutEffect(() => {
+    const sn = snapRef.current;
+    if (sn) sn.scrollTop = curIdx * sn.clientHeight;
+  }, [curIdx]);
+
+  const onScroll = useCallback(() => {
+    const sn = snapRef.current;
+    if (!sn || !sn.clientHeight) return;
+    requestAnimationFrame(() => {
+      setPage(Math.max(0, Math.min(3, Math.round(sn.scrollTop / sn.clientHeight))));
+      setSkyPct(sn.scrollTop / (sn.clientHeight * 4) * 100);
+    });
+  }, []);
+
+  const goPage = (i: number) => {
+    const sn = snapRef.current;
+    if (!sn) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sn.scrollTo({ top: i * sn.clientHeight, behavior: reduce ? 'auto' : 'smooth' });
+  };
+
+  useEffect(() => {
+    if (!reaction) return;
+    const t = setTimeout(() => setReaction(null), reaction.kind === 'joy' ? 1600 : 1800);
+    return () => clearTimeout(t);
+  }, [reaction]);
+
+  const react = (kind: BuddyReaction['kind'], tip?: string) => setReaction(r => ({ kind, tip, n: (r?.n ?? 0) + 1 }));
+
+  const onToggle = (item: DayItem) => {
+    const checked = toggle(item);
+    setJustChecked(checked ? item.key : null);
+    if (!checked) { toast.info('체크를 풀었어요'); return; }
+    if (item.period !== current) return;
+    const rest = items.filter(x => x.period === current && x.key !== item.key && x.state === 'none');
+    if (rest.length === 0) { react('joy', '다 했다!'); toast.success(`${PERIOD_LABEL[current]} 다 했어요!`); }
+    else react('hop', '좋아요!');
+  };
+
+  const onMove = (xs: DayItem[]) => {
+    moveToNow(xs.map(x => x.key));
+    toast.success(xs.length > 1 ? `${xs.length}개를 ${PERIOD_LABEL[current]}으로 옮겼어요` : `${PERIOD_LABEL[current]}으로 옮겼어요`);
+  };
+
+  const onBuddy = () => {
+    const left = items.filter(x => x.period === current && x.state === 'none').length;
+    react('hop', `${formatClock(minutes)} · ${PERIOD_LABEL[current]} ${Math.round(periodFraction(current, minutes) * 100)}% 지났어요${left ? ` · ${left}개 남음` : ''}`);
+  };
+
+  const head = skyColorAt(skyPct);
+  const dark = isDarkSky(head);
+  const missed = missedItems(items, current);
+
+  return (
+    <div className={`rd${dark ? ' is-dark' : ''}`} style={{ '--rd-head': `rgb(${head.join(',')})` } as CSSProperties}>
+      <header className="rd-head">
+        <div>
+          <h1>오늘</h1>
+          <p className="rd-dt">{format(new Date(`${date}T12:00:00`), 'M월 d일 EEEE', { locale: ko })}</p>
+        </div>
+        <div className="rd-head-r">
+          <button type="button" className="rd-stk" onClick={() => navigate('/streak')} aria-label={`연속 기록 ${streak}일`}>
+            <Flame size={16} strokeWidth={2} />{streak}일
+          </button>
+          <button type="button" className="rd-plus" onClick={() => setAddOpen(true)} aria-label="추가하기"><Plus size={22} strokeWidth={2.6} /></button>
+        </div>
+      </header>
+
+      <div className="rd-tabs" role="tablist" aria-label="시간대">
+        <i className="rd-knob" style={{ transform: `translateX(${page * 100}%)` }} aria-hidden="true" />
+        {PERIODS.map((k, i) => {
+          const c = periodCount(items, k);
+          return (
+            <button key={k} type="button" role="tab" aria-selected={page === i} className={page === i ? 'is-on' : ''} onClick={() => goPage(i)}>
+              {PERIOD_LABEL[k]}<em>{c.done}/{c.total}</em>
+            </button>
+          );
+        })}
+      </div>
+
+      <MissedBar items={missed} current={current} onToggle={onToggle} onMove={onMove} />
+      {saveFailed && <p role="alert" className="rd-warn">시간대를 이 기기에 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.</p>}
+
+      <div className="rd-snapw">
+        <div className="rd-snap" ref={snapRef} onScroll={onScroll}>
+          <div className="rd-pages" style={{ backgroundImage: SKY_GRADIENT }}>
+            {PERIODS.map((k, i) => (
+              <PeriodPage key={k} period={k} when={i < curIdx ? 'past' : i === curIdx ? 'now' : 'next'}
+                fraction={i === curIdx ? periodFraction(k, minutes) : 0}
+                items={items.filter(x => x.period === k)} justChecked={justChecked}
+                reaction={i === curIdx ? reaction : null} onToggle={onToggle} onBuddy={onBuddy} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <OverlayDialog isOpen={addOpen} onClose={() => setAddOpen(false)} labelledBy={addTitle} variant="sheet">
+        <div className="flex items-center gap-2 px-5 pt-4 pb-2">
+          <h2 id={addTitle} className="min-w-0 flex-1 text-headline1 font-bold">무엇을 추가할까요?</h2>
+          <button type="button" aria-label="닫기" className="icon-button" onClick={() => setAddOpen(false)}><X size={20} /></button>
+        </div>
+        <div className="px-3 pb-5">
+          {ADD_OPTIONS.map(o => (
+            <button key={o.to} type="button" onClick={() => { setAddOpen(false); navigate(o.to); }}
+              className="flex min-h-14 w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-fill">
+              <span className="text-body1 font-bold text-label">{o.label}</span>
+              <span className="text-caption1 text-label-alt">{o.sub}</span>
+            </button>
+          ))}
+        </div>
+      </OverlayDialog>
+    </div>
+  );
+}

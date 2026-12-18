@@ -1,5 +1,6 @@
 import { removeOwnerReviewSubmission } from '../lib/reviewSubmission';
 import { removeOwnerDrafts } from '../lib/localDrafts';
+import { removeOwnerRoutineDay } from '../lib/routineDay/localSeam';
 import { create } from 'zustand';
 import { setNotificationSession } from '../lib/notificationSync';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
@@ -172,7 +173,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
     // 처리 중 다른 계정으로 전환했다면 새 계정의 세션과 데이터를 건드리지 않는다.
     clearOutbox(userId);
-    try { removeOwnerDrafts(userId!); removeOwnerReviewSubmission(userId!); } catch { toast.error('기기의 초안을 지우지 못했어요. 브라우저의 사이트 데이터도 지워주세요.'); }
+    try { removeOwnerDrafts(userId!); removeOwnerReviewSubmission(userId!); removeOwnerRoutineDay(userId!); } catch { toast.error('기기의 초안을 지우지 못했어요. 브라우저의 사이트 데이터도 지워주세요.'); }
     if (get().user?.id !== userId) return { success: true };
     // 서버 계정은 이미 삭제됨 — 세션 정리는 실패해도 로컬 정리를 막지 않는다
     try {

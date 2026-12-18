@@ -29,6 +29,7 @@ import { useKeyboardInset } from './hooks/useKeyboardInset';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ChatHome = lazy(() => import('./pages/ChatHome'));
+const RoutineDay = lazy(() => import('./pages/RoutineDay'));
 const Stats = lazy(() => import('./pages/Stats'));
 const Groups = lazy(() => import('./pages/Groups'));
 const GroupNew = lazy(() => import('./pages/GroupNew'));
@@ -203,7 +204,8 @@ function AppRoutes() {
           ) : (
             <>
               <Route path="/" element={<PageTransition>{isChatHomeEnabled() ? <ChatHome /> : <Dashboard />}</PageTransition>} />
-              <Route path="/routine" element={isChatHomeEnabled() ? <PageTransition><Dashboard /></PageTransition> : <Navigate to="/" replace state={null} />} />
+              {/* 새 디자인 루틴 화면(v2). 대화 홈이 꺼져 있어도 주소로 열 수 있다. */}
+              <Route path="/routine" element={<PageTransition><RoutineDay /></PageTransition>} />
               <Route path="/stats" element={<PageTransition><Stats /></PageTransition>} />
           <Route path="/goals" element={<PageTransition><Goals /></PageTransition>} />
           <Route path="/goals/conflicts" element={<PageTransition><GoalConflicts /></PageTransition>} />
