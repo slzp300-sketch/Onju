@@ -14,6 +14,7 @@ import { missedItems, periodCount, type DayItem } from '../lib/routineDay/dayIte
 import {
   DAY_START_CHOICES, celestialPos, PERIODS, PERIOD_LABEL, fixedSky, formatClock, isDarkSky, liveSky, mixRgb, periodFraction, periodIndex, rgb,
 } from '../lib/routineDay/periods';
+import { createWheelPager } from '../lib/routineDay/wheelPager';
 import { toast } from '../store/toastStore';
 import '../components/routineDay/routineDay.css';
 
@@ -32,6 +33,7 @@ export default function RoutineDay() {
   const { faithRoutines, logs } = useRoutineStore();
   const streak = calcStreak(faithRoutines, logs, date, habits, habitLogs).current;
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const snapRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(() => periodIndex(current));
   const [scrollPos, setScrollPos] = useState(() => periodIndex(current));
@@ -58,33 +60,58 @@ export default function RoutineDay() {
     });
   }, []);
 
-  // PC 마우스 휠: 한 칸씩 넘긴다. (휠 한 번은 칸 높이보다 짧아서 그냥 두면 제자리로 튕겨 떨려 보인다)
+  // 이 화면은 바깥 문서가 스크롤되지 않게 한다. 맨 위 "전송 대기" 같은 띠가 생겨도
+  // 화면 높이를 남은 자리에 맞춰, 바깥과 안쪽 칸이 따로 움직이는 이중 스크롤을 막는다.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const html = document.documentElement;
+    const prev = [html.style.overflow, document.body.style.overflow];
+    html.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    window.scrollTo(0, 0);
+    const fit = () => {
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      root.style.setProperty('--rd-h', `${Math.max(320, window.innerHeight - top)}px`);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(document.body);
+    window.addEventListener('resize', fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+      [html.style.overflow, document.body.style.overflow] = prev;
+    };
+  }, []);
+
+  // PC 마우스 휠·터치패드: 굴림 한 번에 한 칸 (규칙은 wheelPager). 화면 어디서 굴려도 같다.
   useEffect(() => {
+    const root = rootRef.current;
     const sn = snapRef.current;
-    if (!sn) return;
-    let sum = 0;
-    let quietAt = 0;
-    let lockUntil = 0;
+    if (!root || !sn) return;
+    const pager = createWheelPager();
+    let target = -1;
+    let targetAt = 0;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      // 안쪽에 따로 스크롤되는 목록(못 한 일 펼침 등)은 그 목록이 먼저 움직인다
+      const inner = (e.target as Element | null)?.closest?.('[data-rd-scroll]');
+      if (inner && inner.scrollHeight > inner.clientHeight) return;
       e.preventDefault();
       const now = performance.now();
-      if (now < lockUntil) { lockUntil = Math.max(lockUntil, now + 140); return; }
-      if (now - quietAt > 220) sum = 0;
-      quietAt = now;
-      sum += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * sn.clientHeight : e.deltaY;
-      if (Math.abs(sum) < 40) return;
-      const at = Math.round(sn.scrollTop / sn.clientHeight);
-      const to = Math.max(0, Math.min(3, at + (sum > 0 ? 1 : -1)));
-      sum = 0;
-      lockUntil = now + 600;
-      if (to !== at) {
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        sn.scrollTo({ top: to * sn.clientHeight, behavior: reduce ? 'auto' : 'smooth' });
-      }
+      const dir = pager.step(e.deltaY, e.deltaMode, now, sn.clientHeight);
+      if (!dir) return;
+      const at = target >= 0 && now - targetAt < 800 ? target : Math.round(sn.scrollTop / sn.clientHeight);
+      const to = Math.max(0, Math.min(3, at + dir));
+      if (to === at) return;
+      target = to;
+      targetAt = now;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      sn.scrollTo({ top: to * sn.clientHeight, behavior: reduce ? 'auto' : 'smooth' });
     };
-    sn.addEventListener('wheel', onWheel, { passive: false });
-    return () => sn.removeEventListener('wheel', onWheel);
+    root.addEventListener('wheel', onWheel, { passive: false });
+    return () => root.removeEventListener('wheel', onWheel);
   }, []);
 
   const goPage = (i: number) => {
@@ -145,7 +172,7 @@ export default function RoutineDay() {
   const missed = missedItems(items, current);
 
   return (
-    <div className={`rd${dark ? ' is-dark' : ''}`} style={{ '--rd-head': `rgb(${head.join(',')})` } as CSSProperties}>
+    <div ref={rootRef} className={`rd${dark ? ' is-dark' : ''}`} style={{ '--rd-head': `rgb(${head.join(',')})` } as CSSProperties}>
       <header className="rd-head">
         <div>
           <h1>오늘</h1>

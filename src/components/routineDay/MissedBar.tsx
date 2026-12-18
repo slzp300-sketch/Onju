@@ -23,7 +23,7 @@ export default function MissedBar({ items, current, onToggle, onMove }: {
         <button type="button" className="rd-ma" onClick={() => onMove(items)}>모두 {to}으로</button>
       </div>
       {open && (
-        <ul className="rd-ml">
+        <ul className="rd-ml" data-rd-scroll>
           {items.map(item => (
             <li key={item.key} className="rd-mr">
               <span className="rd-mn">{item.title}<small>{PERIOD_LABEL[item.period]} · {item.kind === 'routine' ? '루틴' : '할 일'}</small></span>

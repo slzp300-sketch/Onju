@@ -11,7 +11,8 @@
   --rd-dock: calc(96px + var(--app-safe-bottom));
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--app-safe-top));
+  /* 실제 높이는 화면이 남은 자리를 재서 --rd-h로 준다 (위에 띠가 생겨도 넘치지 않게) */
+  height: var(--rd-h, calc(100dvh - var(--app-safe-top)));
   /* 아래 메뉴 자리까지 하늘이 이어지게 */
   margin-bottom: calc(-5.5rem - var(--app-safe-bottom));
   overflow: hidden;
@@ -39,6 +40,9 @@
 /* ── 시간대 고르기 ── */
 .rd-tabs { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 16px; padding: 4px; border-radius: 999px; background: var(--rd-well); flex: none; }
 .rd.is-dark .rd-tabs { background: rgba(255, 255, 255, 0.86); }
+/* 밤(어두운 하늘): 시안처럼 고른 칸을 흰 바탕·먹색 글자로 */
+.rd.is-dark .rd-knob { background: #fff; box-shadow: 0 2px 8px rgba(40, 38, 34, 0.18); }
+.rd.is-dark .rd-tabs button.is-on { color: var(--rd-ink); }
 .rd-knob { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 999px; background: var(--rd-ink); box-shadow: 0 1px 2px rgba(45, 44, 41, 0.1); transition: transform 0.36s var(--rd-ease); }
 .rd-tabs button { position: relative; height: 40px; font-size: 13.5px; font-weight: 600; color: var(--rd-mut); transition: color 0.3s; }
 .rd-tabs button.is-on { color: #fff; }
@@ -94,8 +98,9 @@
 /* 두 줄: 왼쪽 루틴 · 가운데 길 · 오른쪽 할 일 */
 .rd-cols { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); gap: 4px; margin-top: 14px; flex: 1; min-height: 0; }
 .rd-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.rd-col h3 { margin: 0 0 8px 2px; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; opacity: 0.6; }
-.rd-col h3 i { width: 12px; height: 12px; border-radius: 4px; border: 2px solid currentColor; opacity: 0.7; }
+/* 글자를 반투명으로 하지 않는다: 해·달이 글자 뒤로 비치게 (시안) */
+.rd-col h3 { margin: 0 0 8px 2px; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; color: var(--rd-mut); }
+.rd-col h3 i { width: 12px; height: 12px; border-radius: 4px; border: 2px solid currentColor; }
 .rd-col.is-todo h3 i { border-radius: 50%; }
 .rd-empty { margin: 0 0 0 2px; font-size: 13px; opacity: 0.55; }
 
