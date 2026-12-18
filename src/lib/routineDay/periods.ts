@@ -1,6 +1,12 @@
 /**
- * 루틴 화면의 시간대 4칸(아침·점심·저녁·밤)과 하늘·해·달 계산.
- * 값은 움직이는 시안(v21)과 같다. 화면 밖에서도 쓰도록 순수 함수로 둔다.
+ * 루틴 화면의 시간대 4칸(아침·점심·저녁·밤)과 하늘·해·달·별 계산. 순수 함수만 둔다.
+ *
+ * 하루는 '하루가 바뀌는 시각'(dayStartHour, 기본 0시, 0~6시 중 사용자가 고름)에 넘어간다.
+ *  - 아침 = 하루 시작 ~ 11시 (단, 5시 전은 아직 해 뜨기 전이라 돌멩이는 출발점에 있다)
+ *  - 점심 = 11 ~ 17시, 저녁 = 17 ~ 21시, 밤 = 21시 ~ 하루가 바뀌는 시각
+ *
+ * 하늘은 바퀴처럼 돈다(사용자 그림, 2026-12-18): 지금 시간대 칸은 실제 시각에 따라 색·해·달·별이
+ * 끊김 없이 바뀌고, 한밤 → 새벽 → 아침으로 다시 이어진다. 다른 시간대 칸은 그 시간대의 고정 색이다.
  */
 
 export type Period = 'am' | 'noon' | 'ev' | 'night';
@@ -9,13 +15,7 @@ export const PERIODS: readonly Period[] = ['am', 'noon', 'ev', 'night'];
 
 export const PERIOD_LABEL: Record<Period, string> = { am: '아침', noon: '점심', ev: '저녁', night: '밤' };
 
-/** 각 시간대가 시작·끝나는 하루 중 분. 밤은 다음 날 새벽 5시까지(1740 = 24시 + 5시). */
-const PERIOD_RANGE: Record<Period, [number, number]> = {
-  am: [300, 660],      // 05:00 ~ 11:00
-  noon: [660, 1020],   // 11:00 ~ 17:00
-  ev: [1020, 1260],    // 17:00 ~ 21:00
-  night: [1260, 1740], // 21:00 ~ 다음 날 05:00
-};
+export const DAY_START_CHOICES = [0, 1, 2, 3, 4, 5, 6] as const;
 
 export function minutesOfDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
@@ -25,66 +25,100 @@ export function periodIndex(period: Period): number {
   return PERIODS.indexOf(period);
 }
 
-/** 지금 시각이 속한 시간대. 자정~새벽 5시는 그날의 밤으로 본다. */
-export function periodAt(minutes: number): Period {
-  if (minutes < 300 || minutes >= 1260) return 'night';
-  if (minutes < 660) return 'am';
-  if (minutes < 1020) return 'noon';
-  return 'ev';
+/** 하루 시작 시각부터 센 분 (0시 시작이면 그대로, 3시 시작이면 0~3시는 전날의 24~27시) */
+function logical(minutes: number, dayStartHour: number) {
+  return minutes < dayStartHour * 60 ? minutes + 1440 : minutes;
 }
 
-/** 그 시간대가 얼마나 지났는지 0~1. 돌멩이 위치와 해·달 위치에 쓴다. */
-export function periodFraction(period: Period, minutes: number): number {
-  const n = period === 'night' && minutes < 300 ? minutes + 1440 : minutes;
-  const [a, b] = PERIOD_RANGE[period];
+/** 지금 시각이 그날의 어느 시간대인지 */
+export function periodAt(minutes: number, dayStartHour = 0): Period {
+  const n = logical(minutes, dayStartHour);
+  if (n < 660) return 'am';
+  if (n < 1020) return 'noon';
+  if (n < 1260) return 'ev';
+  return 'night';
+}
+
+/** 그 시간대가 얼마나 지났는지 0~1. 돌멩이 위치에 쓴다. */
+export function periodFraction(period: Period, minutes: number, dayStartHour = 0): number {
+  const n = logical(minutes, dayStartHour);
+  const range: Record<Period, [number, number]> = {
+    am: [Math.max(300, dayStartHour * 60), 660],
+    noon: [660, 1020],
+    ev: [1020, 1260],
+    night: [1260, 1440 + dayStartHour * 60],
+  };
+  const [a, b] = range[period];
   return Math.max(0, Math.min(1, (n - a) / (b - a)));
-}
-
-/**
- * 해·달이 칸 안에서 놓일 자리(칸 너비·높이에 대한 비율 x, y).
- * 아침은 낮게 떠오르고, 점심은 위에서 머물고, 저녁은 내려가고, 밤엔 달이 오른쪽에서 왼쪽으로 간다.
- */
-export function celestialPosition(period: Period, f: number): { x: number; y: number } {
-  if (period === 'night') return { x: 0.85 - 0.7 * f, y: 0.5 - 0.36 * Math.sin(Math.PI * f) };
-  if (period === 'am') return { x: 0.14 + 0.72 * f, y: 0.46 - 0.3 * f };
-  if (period === 'noon') return { x: 0.14 + 0.72 * f, y: 0.2 - 0.08 * Math.sin(Math.PI * f) };
-  return { x: 0.14 + 0.72 * f, y: 0.22 + 0.5 * f };
 }
 
 type Rgb = [number, number, number];
 const hex = (c: string): Rgb => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) as Rgb;
-const mix = (a: string, b: string, t: number): Rgb => {
-  const A = hex(a), B = hex(b);
-  return A.map((v, i) => Math.round(v + (B[i] - v) * t)) as Rgb;
-};
-const rgb = (c: Rgb) => `rgb(${c.join(',')})`;
+const mix = (A: Rgb, B: Rgb, t: number): Rgb => A.map((v, i) => Math.round(v + (B[i] - v) * t)) as Rgb;
+export const rgb = (c: Rgb) => `rgb(${c.join(',')})`;
 
-/** 해 색: 아침엔 주황빛, 낮엔 노랑, 저녁엔 붉은 주황. */
-export function sunColor(period: Period, f: number): string {
-  const d = (periodIndex(period) + f) / 3;
-  if (d < 0.33) return rgb(mix('#FFC98A', '#FFD34D', d * 3));
-  if (d < 0.66) return rgb(hex('#FFD34D'));
-  return rgb(mix('#FFD34D', '#F07A3E', Math.min(1, (d - 0.66) * 3)));
+/** 다른 시간대 칸을 볼 때의 고정 배경 (위 색, 아래 색) — 디자인 기준판 시간대 배경 */
+const PERIOD_BG: Record<Period, [string, string]> = {
+  am: ['#E8ECF4', '#F8E9E1'],
+  noon: ['#FFF4D2', '#FFFCF2'],
+  ev: ['#F4D6C2', '#C99AA6'],
+  night: ['#262A3B', '#1A1C2C'],
+};
+
+export function fixedSky(period: Period) {
+  const [top, bottom] = PERIOD_BG[period];
+  return { top: hex(top), bottom: hex(bottom) };
 }
 
-/** 네 칸을 이어 붙인 하늘 색 띠. 위치(%)와 색. 시안 v16 값. */
-const SKY_STOPS: readonly [number, string][] = [
-  [0, '#E8ECF4'], [12, '#EDEBF1'], [22, '#F8ECE3'], [30, '#FFF4D2'], [44, '#FFF8E4'], [52, '#FBE7CF'],
-  [58, '#F4D6C2'], [66, '#E8B9A8'], [72, '#C99AA6'], [77, '#3A3550'], [81, '#262A3B'], [100, '#1A1C2C'],
+/** 하루를 한 바퀴로 본 하늘 색 (분, 색). 24시 다음은 다시 0시로 이어진다. */
+const WHEEL: readonly [number, string][] = [
+  [0, '#1A1C2C'], [270, '#222639'], [330, '#C9B6C8'], [390, '#E8ECF4'], [540, '#F3ECEC'],
+  [660, '#FFF4D2'], [840, '#FFF8E4'], [990, '#FBE7CF'], [1050, '#F4D6C2'], [1140, '#E8B9A8'],
+  [1200, '#C99AA6'], [1245, '#3A3550'], [1290, '#262A3B'], [1440, '#1A1C2C'],
 ];
 
-/** 하늘 띠 전체를 한 줄 그라데이션으로. 네 칸을 감싸는 판에 깔아 칸 사이가 이어지게 한다. */
-export const SKY_GRADIENT = `linear-gradient(180deg, ${SKY_STOPS.map(([p, c]) => `${c} ${p}%`).join(', ')})`;
-
-/** 하늘 띠의 f% 지점 색. 위쪽 머리 부분 색을 스크롤 위치에 맞출 때 쓴다. */
-export function skyColorAt(percent: number): Rgb {
-  const f = Math.max(0, Math.min(100, percent));
-  let a = SKY_STOPS[0], b = SKY_STOPS[SKY_STOPS.length - 1];
-  for (let i = 0; i < SKY_STOPS.length - 1; i++) {
-    if (f >= SKY_STOPS[i][0] && f <= SKY_STOPS[i + 1][0]) { a = SKY_STOPS[i]; b = SKY_STOPS[i + 1]; break; }
+function wheelColor(minutes: number): Rgb {
+  const m = ((minutes % 1440) + 1440) % 1440;
+  for (let i = 0; i < WHEEL.length - 1; i++) {
+    const [a, ca] = WHEEL[i], [b, cb] = WHEEL[i + 1];
+    if (m >= a && m <= b) return mix(hex(ca), hex(cb), (m - a) / (b - a));
   }
-  const t = b[0] === a[0] ? 0 : (f - a[0]) / (b[0] - a[0]);
-  return mix(a[1], b[1], t);
+  return hex(WHEEL[0][1]);
+}
+
+interface LiveSky {
+  top: Rgb;
+  bottom: Rgb;
+  /** 해: 칸 안 위치(0~1)·투명도·색. 05:30에 떠서 19:30에 진다. */
+  sun: { x: number; y: number; opacity: number; color: string };
+  /** 달: 18:30에 떠서 다음 날 05:30에 진다. */
+  moon: { x: number; y: number; opacity: number };
+  stars: number;
+}
+
+/** 실제 시각의 하늘. 분 단위로 서서히 바뀐다. */
+export function liveSky(minutes: number): LiveSky {
+  const T = ((minutes % 1440) + 1440) % 1440;
+  const arc = (k: number) => 0.5 - 0.36 * Math.sin(Math.PI * k);
+  const u = (T - 330) / 840;
+  const ku = Math.max(0, Math.min(1, u));
+  const sunCol = ku < 0.5 ? mix(hex('#FFC98A'), hex('#FFD34D'), ku * 2) : mix(hex('#FFD34D'), hex('#F07A3E'), (ku - 0.5) * 2);
+  const sunOpacity = u < -0.03 || u > 1.03 ? 0 : u < 0 ? (u + 0.03) / 0.03 : u > 0.95 ? Math.max(0, (1.03 - u) / 0.08) : 1;
+  const m = ((T - 1110 + 1440) % 1440) / 660;
+  const km = Math.min(1, m);
+  const moonOpacity = m > 1 ? 0 : m < 0.05 ? m / 0.05 : m > 0.95 ? (1 - m) / 0.05 : 1;
+  const stars = T >= 1230 || T < 300 ? 1 : T >= 1110 ? (T - 1110) / 120 : T < 360 ? (360 - T) / 60 : 0;
+  return {
+    top: wheelColor(T),
+    bottom: wheelColor(T + 90),
+    sun: { x: 0.12 + 0.76 * ku, y: arc(ku), opacity: sunOpacity, color: rgb(sunCol) },
+    moon: { x: 0.88 - 0.76 * km, y: arc(km), opacity: Math.max(0, moonOpacity) },
+    stars: Math.max(0, Math.min(1, stars)),
+  };
+}
+
+export function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
+  return mix(a, b, Math.max(0, Math.min(1, t)));
 }
 
 /** 어두운 하늘이면 머리 글씨를 밝게 바꾼다. */

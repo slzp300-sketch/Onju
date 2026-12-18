@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { celestialPosition, isDarkSky, periodAt, periodFraction, skyColorAt } from './periods';
+import { fixedSky, isDarkSky, liveSky, periodAt, periodFraction } from './periods';
 import { buildDayItems, guessPeriod, missedItems, periodCount, type DayInput } from './dayItems';
 import type { DailyRoutine, Habit, PersonalRoutine, Todo } from '../../types';
 
@@ -21,35 +21,49 @@ const base = (patch: Partial<DayInput> = {}): DayInput => ({
 });
 
 describe('시간대 계산', () => {
-  it('아침 5시·점심 11시·저녁 17시·밤 21시에 바뀌고 새벽은 밤이다', () => {
-    expect(periodAt(4 * 60 + 59)).toBe('night');
-    expect(periodAt(5 * 60)).toBe('am');
+  it('하루가 0시에 바뀌면 0~11시는 아침, 21~24시는 밤이다', () => {
+    expect(periodAt(0)).toBe('am');
+    expect(periodAt(4 * 60 + 59)).toBe('am');
     expect(periodAt(11 * 60)).toBe('noon');
     expect(periodAt(17 * 60)).toBe('ev');
     expect(periodAt(21 * 60)).toBe('night');
     expect(periodAt(23 * 60 + 59)).toBe('night');
   });
 
-  it('지난 정도는 0~1이고 밤은 자정을 넘어 이어진다', () => {
+  it('하루가 3시에 바뀌면 0~3시는 전날 밤이다', () => {
+    expect(periodAt(2 * 60, 3)).toBe('night');
+    expect(periodAt(3 * 60, 3)).toBe('am');
+    expect(periodFraction('night', 0, 3)).toBeCloseTo(0.5);
+  });
+
+  it('지난 정도는 0~1이고 해 뜨기 전 아침은 출발점이다', () => {
     expect(periodFraction('noon', 14 * 60)).toBeCloseTo(0.5);
     expect(periodFraction('am', 2 * 60)).toBe(0);
     expect(periodFraction('night', 21 * 60)).toBe(0);
-    expect(periodFraction('night', 1 * 60)).toBeCloseTo(0.5);
+    expect(periodFraction('night', 22 * 60 + 30)).toBeCloseTo(0.5);
   });
 
-  it('해·달 위치는 칸 안(0~1)에 있다', () => {
-    for (const p of ['am', 'noon', 'ev', 'night'] as const) {
-      for (const f of [0, 0.5, 1]) {
-        const { x, y } = celestialPosition(p, f);
-        expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThanOrEqual(1);
-        expect(y).toBeGreaterThanOrEqual(0); expect(y).toBeLessThanOrEqual(1);
-      }
+  it('실제 시각의 하늘은 바퀴처럼 이어진다: 자정 앞뒤 색이 같고, 낮은 밝고 밤은 어둡다', () => {
+    const a = liveSky(1439).top, b = liveSky(0).top;
+    expect(Math.max(...a.map((v, i) => Math.abs(v - b[i])))).toBeLessThanOrEqual(2);
+    expect(isDarkSky(liveSky(13 * 60).top)).toBe(false);
+    expect(isDarkSky(liveSky(23 * 60).top)).toBe(true);
+    expect(liveSky(13 * 60).sun.opacity).toBe(1);
+    expect(liveSky(13 * 60).moon.opacity).toBe(0);
+    expect(liveSky(23 * 60).moon.opacity).toBe(1);
+    expect(liveSky(23 * 60).stars).toBe(1);
+  });
+
+  it('1분 사이의 색 변화는 작다 (서서히 변함)', () => {
+    for (let m = 0; m < 1440; m += 1) {
+      const a = liveSky(m).top, b = liveSky(m + 1).top;
+      expect(Math.max(...a.map((v, i) => Math.abs(v - b[i])))).toBeLessThanOrEqual(12);
     }
   });
 
-  it('하늘 띠는 아침 칸이 밝고 밤 칸이 어둡다', () => {
-    expect(isDarkSky(skyColorAt(0))).toBe(false);
-    expect(isDarkSky(skyColorAt(90))).toBe(true);
+  it('다른 시간대 칸은 고정 색이다', () => {
+    expect(isDarkSky(fixedSky('night').top)).toBe(true);
+    expect(isDarkSky(fixedSky('am').top)).toBe(false);
   });
 });
 

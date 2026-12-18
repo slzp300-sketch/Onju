@@ -57,6 +57,8 @@ export interface DayInput {
   slots: Record<string, Period>;
   moves: Record<string, Period>;
   faithAlt: string[];
+  /** 하루가 바뀌는 시각 (기본 0시) */
+  dayStartHour?: number;
 }
 
 const RULES: [RegExp, Period][] = [
@@ -91,10 +93,10 @@ function bundleState(states: CheckState[]): CheckState {
 }
 
 /** 할 일의 기본 시간대: 그날 만든 할 일이면 만든 시각의 시간대, 아니면 아침. */
-function todoDefault(todo: Todo): Period {
+function todoDefault(todo: Todo, dayStartHour: number): Period {
   const created = new Date(todo.createdAt);
   if (Number.isNaN(created.getTime()) || format(created, 'yyyy-MM-dd') !== todo.date) return 'am';
-  return periodAt(minutesOfDay(created));
+  return periodAt(minutesOfDay(created), dayStartHour);
 }
 
 export function buildDayItems(input: DayInput): DayItem[] {
@@ -145,7 +147,7 @@ export function buildDayItems(input: DayInput): DayItem[] {
     const key = `todo:${t.id}`;
     items.push({
       key, kind: 'todo', source: 'todo', id: t.id, title: t.title, faith: false,
-      period: pick(key, todoDefault(t)),
+      period: pick(key, todoDefault(t, input.dayStartHour ?? 0)),
       state: t.completed ? 'done' : 'none', at: t.completed ? hhmm(t.completedAt) : undefined,
     });
   }

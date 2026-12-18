@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import { Flame, Plus, X } from '../icons';
 import OverlayDialog from '../components/ui/OverlayDialog';
-import PeriodPage, { type BuddyReaction } from '../components/routineDay/PeriodPage';
+import PeriodPage, { type BuddyReaction, type PageSky } from '../components/routineDay/PeriodPage';
 import MissedBar from '../components/routineDay/MissedBar';
 import { useRoutineDay } from '../hooks/useRoutineDay';
 import { useHabitStore } from '../store/habitStore';
@@ -12,7 +12,7 @@ import { useRoutineStore } from '../store/routineStore';
 import { calcStreak } from '../utils/completion';
 import { missedItems, periodCount, type DayItem } from '../lib/routineDay/dayItems';
 import {
-  PERIODS, PERIOD_LABEL, SKY_GRADIENT, formatClock, isDarkSky, periodFraction, periodIndex, skyColorAt,
+  DAY_START_CHOICES, PERIODS, PERIOD_LABEL, fixedSky, formatClock, isDarkSky, liveSky, mixRgb, periodFraction, periodIndex, rgb,
 } from '../lib/routineDay/periods';
 import { toast } from '../store/toastStore';
 import '../components/routineDay/routineDay.css';
@@ -27,14 +27,16 @@ const ADD_OPTIONS = [
 /** 새 디자인 루틴 화면: 아침·점심·저녁·밤 네 칸을 아래로 넘기는 하루. */
 export default function RoutineDay() {
   const navigate = useNavigate();
-  const { minutes, date, current, items, toggle, moveToNow, saveFailed } = useRoutineDay();
+  const { minutes, date, dayStart, setDayStart, current, items, toggle, moveToNow, saveFailed } = useRoutineDay();
   const { habits, habitLogs } = useHabitStore();
   const { faithRoutines, logs } = useRoutineStore();
   const streak = calcStreak(faithRoutines, logs, date, habits, habitLogs).current;
 
   const snapRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(() => periodIndex(current));
-  const [skyPct, setSkyPct] = useState(() => periodIndex(current) * 25);
+  const [scrollPos, setScrollPos] = useState(() => periodIndex(current));
+  const [dayOpen, setDayOpen] = useState(false);
+  const dayTitle = useId();
   const [justChecked, setJustChecked] = useState<string | null>(null);
   const [reaction, setReaction] = useState<BuddyReaction | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -52,7 +54,7 @@ export default function RoutineDay() {
     if (!sn || !sn.clientHeight) return;
     requestAnimationFrame(() => {
       setPage(Math.max(0, Math.min(3, Math.round(sn.scrollTop / sn.clientHeight))));
-      setSkyPct(sn.scrollTop / (sn.clientHeight * 4) * 100);
+      setScrollPos(sn.scrollTop / sn.clientHeight);
     });
   }, []);
 
@@ -88,10 +90,19 @@ export default function RoutineDay() {
 
   const onBuddy = () => {
     const left = items.filter(x => x.period === current && x.state === 'none').length;
-    react('hop', `${formatClock(minutes)} · ${PERIOD_LABEL[current]} ${Math.round(periodFraction(current, minutes) * 100)}% 지났어요${left ? ` · ${left}개 남음` : ''}`);
+    react('hop', `${formatClock(minutes)} · ${PERIOD_LABEL[current]} ${Math.round(periodFraction(current, minutes, dayStart) * 100)}% 지났어요${left ? ` · ${left}개 남음` : ''}`);
   };
 
-  const head = skyColorAt(skyPct);
+  // 지금 칸 = 실제 시각의 하늘(계속 서서히 변함), 다른 칸 = 그 시간대 고정 색
+  const live = liveSky(minutes);
+  const skies: PageSky[] = PERIODS.map((k, i) => {
+    if (i === curIdx) return { top: rgb(live.top), bottom: rgb(live.bottom), dark: isDarkSky(live.top), stars: live.stars, sun: live.sun, moon: live.moon };
+    const f = fixedSky(k);
+    return { top: rgb(f.top), bottom: rgb(f.bottom), dark: isDarkSky(f.top), stars: k === 'night' ? 1 : 0 };
+  });
+  const tops = PERIODS.map((k, i) => (i === curIdx ? live.top : fixedSky(k).top));
+  const lo = Math.max(0, Math.min(3, Math.floor(scrollPos)));
+  const head = mixRgb(tops[lo], tops[Math.min(3, lo + 1)], scrollPos - lo);
   const dark = isDarkSky(head);
   const missed = missedItems(items, current);
 
@@ -100,7 +111,10 @@ export default function RoutineDay() {
       <header className="rd-head">
         <div>
           <h1>오늘</h1>
-          <p className="rd-dt">{format(new Date(`${date}T12:00:00`), 'M월 d일 EEEE', { locale: ko })}</p>
+          <button type="button" className="rd-dt" onClick={() => setDayOpen(true)} aria-haspopup="dialog"
+            aria-label={`${format(new Date(`${date}T12:00:00`), 'M월 d일 EEEE', { locale: ko })}, 하루가 바뀌는 시각 ${dayStart}시 바꾸기`}>
+            {format(new Date(`${date}T12:00:00`), 'M월 d일 EEEE', { locale: ko })}<span aria-hidden="true"> ▾</span>
+          </button>
         </div>
         <div className="rd-head-r">
           <button type="button" className="rd-stk" onClick={() => navigate('/streak')} aria-label={`연속 기록 ${streak}일`}>
@@ -127,16 +141,33 @@ export default function RoutineDay() {
 
       <div className="rd-snapw">
         <div className="rd-snap" ref={snapRef} onScroll={onScroll}>
-          <div className="rd-pages" style={{ backgroundImage: SKY_GRADIENT }}>
+          <div className="rd-pages">
             {PERIODS.map((k, i) => (
               <PeriodPage key={k} period={k} when={i < curIdx ? 'past' : i === curIdx ? 'now' : 'next'}
-                fraction={i === curIdx ? periodFraction(k, minutes) : 0}
-                items={items.filter(x => x.period === k)} justChecked={justChecked}
+                fraction={i === curIdx ? periodFraction(k, minutes, dayStart) : 0}
+                items={items.filter(x => x.period === k)} sky={skies[i]} justChecked={justChecked}
                 reaction={i === curIdx ? reaction : null} onToggle={onToggle} onBuddy={onBuddy} />
             ))}
           </div>
         </div>
       </div>
+
+      <OverlayDialog isOpen={dayOpen} onClose={() => setDayOpen(false)} labelledBy={dayTitle} variant="sheet">
+        <div className="flex items-center gap-2 px-5 pt-4 pb-1">
+          <h2 id={dayTitle} className="min-w-0 flex-1 text-headline1 font-bold">하루가 바뀌는 시각</h2>
+          <button type="button" aria-label="닫기" className="icon-button" onClick={() => setDayOpen(false)}><X size={20} /></button>
+        </div>
+        <p className="px-5 text-body2 text-label-alt">이 시각이 되면 새 하루가 시작돼요. 늦게 자는 편이면 새벽으로 늦춰 보세요.</p>
+        <div className="rd-day-chips" role="radiogroup" aria-label="하루가 바뀌는 시각">
+          {DAY_START_CHOICES.map(h => (
+            <button key={h} type="button" role="radio" aria-checked={dayStart === h} className={dayStart === h ? 'is-on' : ''}
+              onClick={() => { setDayStart(h); toast.success(h === 0 ? '밤 12시에 하루가 바뀌어요' : `새벽 ${h}시에 하루가 바뀌어요`); }}>
+              {h === 0 ? '0시' : `${h}시`}
+            </button>
+          ))}
+        </div>
+        <p className="px-5 pb-5 text-caption1 text-label-assistive">지금은 이 기기에만 저장돼요.</p>
+      </OverlayDialog>
 
       <OverlayDialog isOpen={addOpen} onClose={() => setAddOpen(false)} labelledBy={addTitle} variant="sheet">
         <div className="flex items-center gap-2 px-5 pt-4 pb-2">

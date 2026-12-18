@@ -11,27 +11,29 @@ import { minutesOfDay, periodAt, type Period } from '../lib/routineDay/periods';
 
 /**
  * 새 루틴 화면의 하루.
- * 하루는 새벽 5시에 시작한다(밤 = 21시~다음 날 5시). 그래서 0~5시에는 전날 기록을 보여 주고 체크한다.
+ * 하루는 '하루가 바뀌는 시각'(기본 0시, 사용자가 0~6시 중 고름)에 넘어간다.
+ * 예를 들어 3시로 정하면 0~3시에는 전날 기록을 보여 주고 체크한다.
  */
 export function useRoutineDay() {
   const now = useLocalNow();
   const minutes = minutesOfDay(now);
-  const date = format(minutes < 300 ? subDays(now, 1) : now, 'yyyy-MM-dd');
-  const current: Period = periodAt(minutes);
-
   const owner = useAuthStore(s => s.user?.id ?? '');
+  const local = useRoutineDayLocal();
+  const dayStart = local.owner === owner ? local.data.dayStart ?? 0 : 0;
+  const date = format(minutes < dayStart * 60 ? subDays(now, 1) : now, 'yyyy-MM-dd');
+  const current: Period = periodAt(minutes, dayStart);
+
   const { habits, habitLogs, personalRoutines, toggleHabitLog, skipHabitLog, substituteHabitLog } = useHabitStore();
   const { faithRoutines, logs, toggleRoutineLog, skipRoutineLog } = useRoutineStore();
   const { todos, toggleTodo } = useTodoStore();
-  const local = useRoutineDayLocal();
   const { load } = local;
 
   useEffect(() => { load(owner, date); }, [load, owner, date]);
 
   const items = useMemo(() => buildDayItems({
     date, habits, habitLogs, bundles: personalRoutines, faithRoutines, routineLogs: logs, todos,
-    slots: local.data.slots, moves: local.data.moves[date] ?? {}, faithAlt: local.data.faithAlt[date] ?? [],
-  }), [date, habits, habitLogs, personalRoutines, faithRoutines, logs, todos, local.data]);
+    slots: local.data.slots, moves: local.data.moves[date] ?? {}, faithAlt: local.data.faithAlt[date] ?? [], dayStartHour: dayStart,
+  }), [dayStart, date, habits, habitLogs, personalRoutines, faithRoutines, logs, todos, local.data]);
 
   const clearHabit = (habitId: string) => {
     const log = habitLogs.find(l => l.habitId === habitId && l.date === date);
@@ -71,5 +73,5 @@ export function useRoutineDay() {
   /** 그날만 지금 시간대로 옮기기 */
   const moveToNow = (keys: string[]) => local.moveForDay(date, keys, current);
 
-  return { now, minutes, date, current, items, toggle, moveToNow, saveFailed: local.saveFailed };
+  return { now, minutes, date, dayStart, setDayStart: local.setDayStart, current, items, toggle, moveToNow, saveFailed: local.saveFailed };
 }

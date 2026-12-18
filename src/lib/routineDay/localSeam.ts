@@ -7,6 +7,8 @@
  *  - 할 일의 시간대 (todos에 시간대 칸이 없음)
  *  - 오늘만 다른 시간대로 옮긴 것 (못 한 일을 지금 시간대로 옮기기)
  *  - 신앙 루틴의 '대체' 상태 (routine_logs에 대체 칸이 없음. 습관은 habit_logs.substitute가 있어 서버에 저장됨)
+ *  - '하루가 바뀌는 시각' 설정 (기본 0시). 설정은 원래 user_settings에 통째로 저장되지만, 예전 앱이 모르는
+ *    값을 지울 수 있어 서버 저장은 DB·설정 작업 때 함께 옮긴다.
  *
  * 이 값들은 이 기기(localStorage)에 계정별로만 남고 다른 기기와 맞춰지지 않는다.
  * DB 작업(위험 작업, 별도 PR)이 끝나면 이 파일의 읽기·쓰기만 서버 저장으로 바꾸면 된다.
@@ -26,6 +28,8 @@ interface LocalData {
   moves: Record<string, Record<ItemKey, Period>>;
   /** 그날 '대체'로 한 신앙 루틴 id 목록 */
   faithAlt: Record<string, string[]>;
+  /** 하루가 바뀌는 시각 0~6시 (없으면 0시) */
+  dayStart?: number;
 }
 
 const PREFIX = 'onju-routine-day:';
@@ -46,7 +50,8 @@ function read(owner: string): LocalData {
     if (!raw) return empty();
     const parsed = JSON.parse(raw) as Partial<LocalData>;
     if (parsed?.v !== 1) return empty();
-    return { v: 1, slots: parsed.slots ?? {}, moves: parsed.moves ?? {}, faithAlt: parsed.faithAlt ?? {} };
+    const ds = parsed.dayStart;
+    return { v: 1, slots: parsed.slots ?? {}, moves: parsed.moves ?? {}, faithAlt: parsed.faithAlt ?? {}, ...(Number.isInteger(ds) && ds! >= 0 && ds! <= 6 ? { dayStart: ds } : {}) };
   } catch {
     return empty();
   }
@@ -69,6 +74,8 @@ interface RoutineDayLocalState {
   moveForDay: (date: string, keys: ItemKey[], period: Period) => void;
   /** 신앙 루틴 '대체' 켜고 끄기 */
   setFaithAlt: (date: string, routineId: string, on: boolean) => void;
+  /** 하루가 바뀌는 시각 바꾸기 */
+  setDayStart: (hour: number) => void;
 }
 
 export const useRoutineDayLocal = create<RoutineDayLocalState>((set, get) => {
@@ -100,6 +107,9 @@ export const useRoutineDayLocal = create<RoutineDayLocalState>((set, get) => {
       const list = new Set(d.faithAlt[date] ?? []);
       if (on) list.add(routineId); else list.delete(routineId);
       commit({ ...d, faithAlt: { ...d.faithAlt, [date]: [...list] } });
+    },
+    setDayStart: (hour) => {
+      commit({ ...get().data, dayStart: Math.max(0, Math.min(6, Math.round(hour))) });
     },
   };
 });
