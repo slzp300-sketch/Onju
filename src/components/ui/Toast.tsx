@@ -8,16 +8,11 @@ const ICON: Record<ToastType, React.ElementType> = {
   info: Info,
 };
 
-const ICON_COLOR: Record<ToastType, string> = {
-  error: 'text-negative',
-  success: 'text-primary',
-  info: 'text-[var(--onju-sky)]',
-};
-
-const TOAST_STYLE: Record<ToastType, string> = {
-  error: 'border-negative/30 bg-[var(--onju-peach-soft)] text-label-strong',
-  success: 'border-primary/30 bg-primary-soft text-label-strong',
-  info: 'border-[var(--onju-sky)]/40 bg-[var(--onju-sky-soft)] text-label-strong',
+// 시안: 먹색 알약 알림. 앞의 동그라미 색으로 종류를 구분한다(연두 = 완료, 빨강 = 오류, 회색 = 안내)
+const ICON_STYLE: Record<ToastType, string> = {
+  error: 'bg-negative text-white',
+  success: 'bg-accent text-primary',
+  info: 'bg-white/20 text-white',
 };
 
 export default function ToastHost() {
@@ -36,18 +31,20 @@ export default function ToastHost() {
             <motion.div
               key={t.id}
               layout
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               onClick={() => dismiss(t.id)}
               role={t.type === 'error' ? 'alert' : 'status'}
               aria-live={t.type === 'error' ? 'assertive' : 'polite'}
-              className={`pointer-events-auto cursor-pointer w-full min-h-12 flex items-center gap-2.5 rounded-xl border px-4 py-3 shadow-strong ${TOAST_STYLE[t.type]}`}
+              className="pointer-events-auto cursor-pointer max-w-full min-h-11 flex items-center gap-2.5 rounded-full bg-primary py-2 pl-2 pr-4 text-white shadow-overlay"
             >
-              <Icon size={18} className={`flex-shrink-0 ${ICON_COLOR[t.type]}`} />
-              <span className="flex-1 text-body2 font-medium">{t.message}</span>
-              <X size={16} className="flex-shrink-0 opacity-60" />
+              <span className={`flex h-[26px] w-[26px] flex-shrink-0 items-center justify-center rounded-full ${ICON_STYLE[t.type]}`}>
+                <Icon size={16} strokeWidth={2.4} aria-hidden />
+              </span>
+              <span className="flex-1 text-[13.5px] font-semibold leading-snug">{t.message}</span>
+              <X size={14} className="flex-shrink-0 opacity-60" aria-hidden />
             </motion.div>
           );
         })}

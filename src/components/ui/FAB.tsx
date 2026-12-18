@@ -8,7 +8,7 @@ export default function FAB({ options }: { options: FABOption[] }) {
   return <div className="flex justify-end px-3 py-3">
     <button type="button" onClick={() => options.length === 1 ? options[0].onClick() : setOpen(true)}
       aria-haspopup={options.length > 1 ? 'dialog' : undefined} aria-expanded={options.length > 1 ? open : undefined}
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-label1 font-bold text-accent-ink">
+      className="inline-flex h-[52px] items-center gap-1.5 rounded-full bg-primary pl-3.5 pr-[18px] text-body1 font-semibold text-white shadow-[0_8px_20px_rgba(45,44,41,0.3)]">
       <Plus size={18} />{options.length === 1 ? options[0].label : '실천 추가'}
     </button>
     <OverlayDialog isOpen={open} onClose={() => setOpen(false)} labelledBy={id} variant="sheet">

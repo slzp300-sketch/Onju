@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider, Routes, Route, NavLink, useLocation, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
-import { House as NavTree, ChartNoAxesColumn as NavBars, Users as NavPeople, UserRound as NavProfile, SquareCheckBig as NavRoutine } from './icons';
+import { House as NavTree, ChartNoAxesColumn as NavBars, Users as NavPeople, UserRound as NavProfile, SquareCheckBig as NavRoutine, MessageSquareMore as NavOnju } from './icons';
 import { isChatHomeEnabled } from './lib/chatHomeFlag';
 import { motion } from 'framer-motion';
 import { useAuthStore } from './store/authStore';
@@ -69,10 +69,10 @@ const FaithNotes = lazy(() => import('./pages/FaithNotes'));
 ────────────────────────────────────────── */
 type NavItem = {
   to: string;
-  icon?: React.ElementType;
-  /** 아이콘 대신 쓰는 그림(온주 탭의 나무 로고) */
-  image?: string;
+  icon: React.ElementType;
   label: string;
+  /** 가운데 온주 버튼(연두 동그라미) */
+  center?: boolean;
   matchPaths?: string[]; // 추가로 활성화될 경로들
 };
 
@@ -85,11 +85,11 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/profile', icon: NavProfile, label: '마이페이지' },
 ];
 
-/** 대화 홈이 켜져 있을 때: 온주(대화) · 루틴(기존 홈) · 통계 · 소모임 · 마이 */
+/** 대화 홈이 켜져 있을 때(시안 순서): 루틴 · 통계 · 온주(가운데) · 소모임 · 마이 */
 const CHAT_NAV_ITEMS: NavItem[] = [
-  { to: '/', image: '/brand/onju-tree-logo.webp', label: '온주' },
   { to: '/routine', icon: NavRoutine, label: '루틴', matchPaths: ['/goals', '/review', '/faith-notes'] },
   { to: '/stats', icon: NavBars, label: '통계' },
+  { to: '/', icon: NavOnju, label: '온주', center: true },
   { to: '/groups', icon: NavPeople, label: '소모임' },
   { to: '/profile', icon: NavProfile, label: '마이' },
 ];
@@ -135,36 +135,38 @@ function BottomNav() {
   const flatItems = isChatHomeEnabled() ? CHAT_NAV_ITEMS : NAV_ITEMS;
 
   return (
-    <nav aria-label="주요 메뉴" className="bottom-paper-nav fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto safe-bottom">
-      <div className="flex items-stretch px-2">
-        {flatItems.map(item => {
-          const active = isActive(item);
-          const Icon = item.icon;
-          return (
-            <div key={item.to} className="flex flex-1">
-              <NavLink
-                to={item.to}
-                aria-current={active ? 'page' : undefined}
-                className={`relative flex min-h-[68px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${active ? 'text-primary' : 'text-label-alt'}`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="bottomNavPaper"
-                    className="absolute top-2 left-1/2 -translate-x-1/2 h-8 w-12 rounded-full bg-accent"
-                    transition={{ duration: 0.2, ease: 'easeOut' }}
-                  />
-                )}
-                <motion.div className="relative flex h-8 items-center" whileTap={{ scale: 1.14, rotate: -3 }} transition={{ duration: 0.08 }}>
-                  {Icon
-                    ? <Icon size={23} strokeWidth={active ? 2.4 : 1.8} />
-                    : <img src={item.image} alt="" className={`h-[26px] w-[26px] rounded-full mix-blend-multiply transition-opacity ${active ? '' : 'opacity-55 grayscale-[35%]'}`} />}
-                </motion.div>
-                <span className={`relative ${active ? 'font-bold' : ''}`}>{item.label}</span>
-              </NavLink>
-            </div>
-          );
-        })}
-      </div>
+    <nav aria-label="주요 메뉴" className="app-dock fixed z-30">
+      {flatItems.map(item => {
+        const active = isActive(item);
+        const Icon = item.icon;
+        return (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            aria-current={active ? 'page' : undefined}
+            className={`app-dock-item${item.center ? ' is-center' : ''}${active ? ' is-active' : ''}`}
+          >
+            {active && !item.center && (
+              <motion.span
+                layoutId="appDockActive"
+                aria-hidden
+                className="app-dock-active"
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              />
+            )}
+            {item.center ? (
+              <motion.span className="app-dock-orb" whileTap={{ scale: 0.92 }} transition={{ duration: 0.12 }}>
+                <Icon size={22} strokeWidth={2.1} aria-hidden />
+              </motion.span>
+            ) : (
+              <motion.span className="relative flex h-5 items-center" whileTap={{ scale: 0.9 }} transition={{ duration: 0.1 }}>
+                <Icon size={20} strokeWidth={active ? 2.2 : 1.9} aria-hidden />
+              </motion.span>
+            )}
+            <span className="relative">{item.label}</span>
+          </NavLink>
+        );
+      })}
     </nav>
   );
 }

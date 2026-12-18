@@ -16,15 +16,16 @@ interface SegmentedControlProps<T extends string> {
 }
 
 const containerClasses = {
-  segmented: 'flex rounded-xl bg-fill p-1',
+  // 시안: 알약 트랙 위 먹색 알약이 선택 표시
+  segmented: 'flex rounded-full bg-[rgba(45,44,41,0.06)] p-1',
   pills: 'flex flex-wrap gap-2',
-  underline: 'flex border-b border-line-soft gap-1',
+  underline: 'flex gap-1 rounded-full p-1',
 };
 
 const itemClasses = {
-  segmented: 'min-h-11 flex-1 rounded-lg px-3 py-2 text-label1 font-semibold data-[active=true]:bg-surface data-[active=true]:text-label-strong data-[active=true]:shadow-emphasize',
-  pills: 'min-h-11 rounded-lg bg-fill px-3.5 py-1.5 text-label2 font-medium data-[active=true]:bg-primary data-[active=true]:text-white',
-  underline: 'relative min-h-11 flex-1 px-2 py-2.5 text-label1 font-bold border-b-2 border-transparent data-[active=true]:border-accent data-[active=true]:text-label-strong',
+  segmented: 'min-h-10 flex-1 rounded-full px-3 py-2 text-[13.5px] font-semibold data-[active=true]:bg-primary data-[active=true]:text-white',
+  pills: 'min-h-11 rounded-full bg-fill px-3.5 py-1.5 text-[13.5px] font-semibold data-[active=true]:bg-primary data-[active=true]:text-white',
+  underline: 'relative min-h-10 flex-1 rounded-full px-3 py-2 text-[13.5px] font-semibold data-[active=true]:bg-primary data-[active=true]:text-white',
 };
 
 export default function SegmentedControl<T extends string>({

@@ -5,20 +5,20 @@
  * This file defines semantic aliases shared by components and themes.
  */
 :root {
-  /* Brand palette from the hand-drawn design boards */
-  --onju-forest: #1F4D3A;
-  --onju-sage: #526750;
-  --onju-sage-soft: #E4E7D5;
-  --onju-paper: #FAF0E6;
-  --onju-paper-deep: #EFE5D7;
-  --onju-ink: #153628;
-  --onju-ink-muted: #526750;
-  --onju-butter: #F0876E;
-  --onju-butter-soft: #F8DCC0;
-  --onju-peach: #F0876E;
-  --onju-peach-soft: #F8DCC0;
-  --onju-sky: #A8B8A5;
-  --onju-sky-soft: #E4E7D5;
+  /* Brand palette — 2026-12 새 디자인(먹색 + 연두). 예전 이름은 호환을 위해 유지 */
+  --onju-forest: #2D2C29;
+  --onju-sage: #6B6862;
+  --onju-sage-soft: #F1F0EC;
+  --onju-paper: #FFFFFF;
+  --onju-paper-deep: #F6F5F2;
+  --onju-ink: #2D2C29;
+  --onju-ink-muted: #6B6862;
+  --onju-butter: #9DCB3E;
+  --onju-butter-soft: #DCEBB4;
+  --onju-peach: #E4E1DA;
+  --onju-peach-soft: #F1F0EC;
+  --onju-sky: #8C8983;
+  --onju-sky-soft: #F6F5F2;
 
   /* Semantic colors: theme-aware aliases */
   --ui-bg-canvas: var(--color-surface-alt);
@@ -43,10 +43,10 @@
   /* Data visualization — never communicate state by color alone */
   --data-personal: var(--color-primary);
   --data-faith: var(--color-faith);
-  --data-positive: #6b8f63;
-  --data-caution: #d5a03f;
-  --data-negative: #cf7164;
-  --data-neutral: #9aa597;
+  --data-positive: #3A9A4D;
+  --data-caution: #E3B400;
+  --data-negative: #D9483B;
+  --data-neutral: #B5B2AB;
   --data-sky: var(--onju-sky);
 
   /* 4px spacing grid */
@@ -68,7 +68,7 @@
   --layout-page-gutter: 20px;
   --layout-section-gap: 24px;
   --layout-card-gap: 12px;
-  --layout-bottom-nav: 68px;
+  --layout-bottom-nav: 88px;
 
   /* Control dimensions — 44px minimum touch target */
   --control-height-sm: 36px;
@@ -90,7 +90,7 @@
   --focus-ring-color: color-mix(in srgb, var(--color-primary) 28%, transparent);
   --focus-ring: 0 0 0 3px var(--focus-ring-color);
   --disabled-opacity: 0.38;
-  --scrim: rgb(35 39 32 / 42%);
+  --scrim: rgba(45, 44, 41, 0.28);
   --paper-texture-opacity: 0.035;
   --crayon-texture-opacity: 0.1;
 

@@ -13,7 +13,7 @@ interface SwitchProps {
 
 const sizes = {
   sm: { track: 'w-11 h-6', thumb: 'w-4 h-4', x: 20 },
-  md: { track: 'w-12 h-7', thumb: 'w-5 h-5', x: 20 },
+  md: { track: 'w-12 h-7', thumb: 'w-[22px] h-[22px]', x: 20 },
 };
 
 export default function Switch({
