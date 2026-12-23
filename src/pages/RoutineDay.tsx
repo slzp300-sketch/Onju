@@ -12,9 +12,8 @@ import { useRoutineStore } from '../store/routineStore';
 import { calcStreak } from '../utils/completion';
 import { missedItems, periodCount, type DayItem } from '../lib/routineDay/dayItems';
 import {
-  DAY_START_CHOICES, celestialPos, PERIODS, PERIOD_LABEL, fixedSky, formatClock, isDarkSky, liveSky, mixRgb, periodFraction, periodIndex, rgb,
+  DAY_START_CHOICES, PERIODS, PERIOD_LABEL, fixedSky, formatClock, isDarkSky, liveSky, mixRgb, periodFraction, periodIndex, rgb,
 } from '../lib/routineDay/periods';
-import { ridgeColors } from '../lib/routineDay/scenery';
 import { createWheelPager } from '../lib/routineDay/wheelPager';
 import { toast } from '../store/toastStore';
 import '../components/routineDay/routineDay.css';
@@ -150,22 +149,11 @@ export default function RoutineDay() {
     react('hop', `${formatClock(minutes)} · ${PERIOD_LABEL[current]} ${Math.round(periodFraction(current, minutes, dayStart) * 100)}% 지났어요${left ? ` · ${left}개 남음` : ''}`);
   };
 
-  // 지금 칸 = 실제 시각의 하늘(계속 서서히 변함), 다른 칸 = 그 시간대 고정 색
+  // 지금 칸 = 실제 시각의 색(계속 서서히 변함), 다른 칸 = 그 시간대 고정 색
   const live = liveSky(minutes);
   const skies: PageSky[] = PERIODS.map((k, i) => {
-    if (i === curIdx) {
-      // 색·별·해 색깔은 실제 시각, 자리는 시안처럼 이 시간대가 지난 만큼 칸을 가로지른다
-      const at = celestialPos(k, periodFraction(k, minutes, dayStart));
-      const night = k === 'night' || live.sun.opacity === 0;
-      return {
-        top: rgb(live.top), bottom: rgb(live.bottom), dark: isDarkSky(live.top), stars: live.stars,
-        ridges: ridgeColors(k, live.bottom, isDarkSky(live.top)),
-        sun: night ? undefined : { ...live.sun, ...at },
-        moon: night ? { ...at, opacity: 1 } : undefined,
-      };
-    }
-    const f = fixedSky(k);
-    return { top: rgb(f.top), bottom: rgb(f.bottom), dark: isDarkSky(f.top), stars: k === 'night' ? 1 : 0, ridges: ridgeColors(k, f.bottom, isDarkSky(f.top)) };
+    const { top, bottom } = i === curIdx ? live : fixedSky(k);
+    return { top: rgb(top), bottom: rgb(bottom), dark: isDarkSky(top) };
   });
   const tops = PERIODS.map((k, i) => (i === curIdx ? live.top : fixedSky(k).top));
   const lo = Math.max(0, Math.min(3, Math.floor(scrollPos)));
