@@ -803,3 +803,8 @@ html { scroll-padding-top: calc(5rem + var(--app-safe-top)); scroll-padding-bott
 
 /* 제목 결: 세미볼드 + 좁은 자간 */
 h1, h2 { letter-spacing: -0.02em; }
+
+/* 온주 홈: 돌멩이를 누르면 말랑하게 한 번 눌렸다 돌아온다 */
+.pebble-squish { animation: pebble-squish 0.28s var(--ease-standard); }
+@keyframes pebble-squish { 30% { transform: scale(1.08, 0.9); } 60% { transform: scale(0.97, 1.04) translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .pebble-squish { animation: none; } }
