@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX } from 'react';
+import type { JSX } from 'react';
 import type { DayItem } from '../../lib/routineDay/dayItems';
 import { PERIOD_LABEL, type Period } from '../../lib/routineDay/periods';
 import pebIdle from '../../assets/pebble/idle.webp';
@@ -24,16 +24,6 @@ const ICON: Record<Period, JSX.Element> = {
 
 export interface BuddyReaction { kind: 'hop' | 'joy'; tip?: string; n: number }
 
-/** 이 칸의 하늘: 지금 칸은 실제 시각의 색·해·달·별, 다른 칸은 그 시간대 고정 색 */
-export interface PageSky {
-  top: string;
-  bottom: string;
-  dark: boolean;
-  stars: number;
-  sun?: { x: number; y: number; opacity: number; color: string };
-  moon?: { x: number; y: number; opacity: number };
-}
-
 interface Props {
   period: Period;
   /** 이 칸이 지금 시간대보다 앞(past)·지금(now)·뒤(next) 중 어디인지 */
@@ -41,7 +31,6 @@ interface Props {
   /** 지금 시간대가 지난 정도 0~1 (when === 'now'일 때만 씀) */
   fraction: number;
   items: DayItem[];
-  sky: PageSky;
   justChecked: string | null;
   reaction: BuddyReaction | null;
   onToggle: (item: DayItem) => void;
@@ -101,19 +90,10 @@ function Track({ period, when, fraction, reaction, onBuddy }: Pick<Props, 'perio
   );
 }
 
-export default function PeriodPage({ period, when, fraction, items, sky, justChecked, reaction, onToggle, onBuddy }: Props) {
+export default function PeriodPage({ period, when, fraction, items, justChecked, reaction, onToggle, onBuddy }: Props) {
   const done = items.filter(x => x.state !== 'none').length;
-  const style = { '--rd-top': sky.top, '--rd-bottom': sky.bottom, '--rd-stars': sky.stars } as CSSProperties;
   return (
-    <section className={`rd-page${sky.dark ? ' is-dark' : ''}`} data-p={period} style={style} aria-label={`${PERIOD_LABEL[period]} ${done}/${items.length}`}>
-      <i className="rd-stars" aria-hidden="true" />
-      {sky.sun && sky.sun.opacity > 0 && (
-        <i aria-hidden="true" className="rd-cel is-sun"
-          style={{ left: `${sky.sun.x * 100}%`, top: `${sky.sun.y * 100}%`, opacity: sky.sun.opacity, '--sc': sky.sun.color } as CSSProperties} />
-      )}
-      {sky.moon && sky.moon.opacity > 0 && (
-        <i aria-hidden="true" className="rd-cel is-moon" style={{ left: `${sky.moon.x * 100}%`, top: `${sky.moon.y * 100}%`, opacity: sky.moon.opacity }} />
-      )}
+    <section className="rd-page" aria-label={`${PERIOD_LABEL[period]} ${done}/${items.length}`}>
       <div className="rd-pgh">
         <span className="rd-pic" aria-hidden="true">{ICON[period]}</span>
         <h2>{PERIOD_LABEL[period]}{when === 'now' && <span className="rd-nowb">지금</span>}</h2>

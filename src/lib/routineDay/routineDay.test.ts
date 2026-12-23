@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { celestialPos, fixedSky, isDarkSky, liveSky, periodAt, periodFraction } from './periods';
+import { periodAt, periodFraction } from './periods';
 import { buildDayItems, guessPeriod, missedItems, periodCount, type DayInput } from './dayItems';
 import type { DailyRoutine, Habit, PersonalRoutine, Todo } from '../../types';
 
@@ -41,29 +41,6 @@ describe('시간대 계산', () => {
     expect(periodFraction('am', 2 * 60)).toBe(0);
     expect(periodFraction('night', 21 * 60)).toBe(0);
     expect(periodFraction('night', 22 * 60 + 30)).toBeCloseTo(0.5);
-  });
-
-  it('실제 시각의 하늘은 바퀴처럼 이어진다: 자정 앞뒤 색이 같고, 낮은 밝고 밤은 어둡다', () => {
-    const a = liveSky(1439).top, b = liveSky(0).top;
-    expect(Math.max(...a.map((v, i) => Math.abs(v - b[i])))).toBeLessThanOrEqual(2);
-    expect(isDarkSky(liveSky(13 * 60).top)).toBe(false);
-    expect(isDarkSky(liveSky(23 * 60).top)).toBe(true);
-    expect(liveSky(13 * 60).sun.opacity).toBe(1);
-    expect(liveSky(13 * 60).moon.opacity).toBe(0);
-    expect(liveSky(23 * 60).moon.opacity).toBe(1);
-    expect(liveSky(23 * 60).stars).toBe(1);
-  });
-
-  it('1분 사이의 색 변화는 작다 (서서히 변함)', () => {
-    for (let m = 0; m < 1440; m += 1) {
-      const a = liveSky(m).top, b = liveSky(m + 1).top;
-      expect(Math.max(...a.map((v, i) => Math.abs(v - b[i])))).toBeLessThanOrEqual(12);
-    }
-  });
-
-  it('다른 시간대 칸은 고정 색이다', () => {
-    expect(isDarkSky(fixedSky('night').top)).toBe(true);
-    expect(isDarkSky(fixedSky('am').top)).toBe(false);
   });
 });
 
@@ -123,16 +100,5 @@ describe('하루 항목 만들기', () => {
     expect(missedItems(items, 'am')).toEqual([]);
     expect(missedItems(items, 'ev').map(i => i.id)).toEqual(['h2', 't1']);
     expect(periodCount(items, 'am')).toEqual({ done: 1, total: 2 });
-  });
-});
-
-describe('해·달 자리 (시안 값)', () => {
-  it('시간대가 지날수록 해는 왼쪽→오른쪽, 밤의 달은 오른쪽→왼쪽으로 간다', () => {
-    expect(celestialPos('am', 0).x).toBeCloseTo(0.14);
-    expect(celestialPos('am', 1).x).toBeCloseTo(0.86);
-    expect(celestialPos('noon', 0.5).x).toBeCloseTo(0.5);
-    expect(celestialPos('night', 0).x).toBeCloseTo(0.85);
-    expect(celestialPos('night', 1).x).toBeCloseTo(0.15);
-    expect(celestialPos('ev', 2).x).toBeCloseTo(0.86);
   });
 });

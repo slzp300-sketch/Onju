@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import { Flame, Plus, X } from '../icons';
 import OverlayDialog from '../components/ui/OverlayDialog';
-import PeriodPage, { type BuddyReaction, type PageSky } from '../components/routineDay/PeriodPage';
+import PeriodPage, { type BuddyReaction } from '../components/routineDay/PeriodPage';
 import MissedBar from '../components/routineDay/MissedBar';
 import { useRoutineDay } from '../hooks/useRoutineDay';
 import { useHabitStore } from '../store/habitStore';
@@ -12,7 +12,7 @@ import { useRoutineStore } from '../store/routineStore';
 import { calcStreak } from '../utils/completion';
 import { missedItems, periodCount, type DayItem } from '../lib/routineDay/dayItems';
 import {
-  DAY_START_CHOICES, celestialPos, PERIODS, PERIOD_LABEL, fixedSky, formatClock, isDarkSky, liveSky, mixRgb, periodFraction, periodIndex, rgb,
+  DAY_START_CHOICES, PERIODS, PERIOD_LABEL, formatClock, periodFraction, periodIndex,
 } from '../lib/routineDay/periods';
 import { createWheelPager } from '../lib/routineDay/wheelPager';
 import { toast } from '../store/toastStore';
@@ -36,7 +36,6 @@ export default function RoutineDay() {
   const rootRef = useRef<HTMLDivElement>(null);
   const snapRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(() => periodIndex(current));
-  const [scrollPos, setScrollPos] = useState(() => periodIndex(current));
   const [dayOpen, setDayOpen] = useState(false);
   const dayTitle = useId();
   const [justChecked, setJustChecked] = useState<string | null>(null);
@@ -56,7 +55,6 @@ export default function RoutineDay() {
     if (!sn || !sn.clientHeight) return;
     requestAnimationFrame(() => {
       setPage(Math.max(0, Math.min(3, Math.round(sn.scrollTop / sn.clientHeight))));
-      setScrollPos(sn.scrollTop / sn.clientHeight);
     });
   }, []);
 
@@ -149,30 +147,10 @@ export default function RoutineDay() {
     react('hop', `${formatClock(minutes)} · ${PERIOD_LABEL[current]} ${Math.round(periodFraction(current, minutes, dayStart) * 100)}% 지났어요${left ? ` · ${left}개 남음` : ''}`);
   };
 
-  // 지금 칸 = 실제 시각의 하늘(계속 서서히 변함), 다른 칸 = 그 시간대 고정 색
-  const live = liveSky(minutes);
-  const skies: PageSky[] = PERIODS.map((k, i) => {
-    if (i === curIdx) {
-      // 색·별·해 색깔은 실제 시각, 자리는 시안처럼 이 시간대가 지난 만큼 칸을 가로지른다
-      const at = celestialPos(k, periodFraction(k, minutes, dayStart));
-      const night = k === 'night' || live.sun.opacity === 0;
-      return {
-        top: rgb(live.top), bottom: rgb(live.bottom), dark: isDarkSky(live.top), stars: live.stars,
-        sun: night ? undefined : { ...live.sun, ...at },
-        moon: night ? { ...at, opacity: 1 } : undefined,
-      };
-    }
-    const f = fixedSky(k);
-    return { top: rgb(f.top), bottom: rgb(f.bottom), dark: isDarkSky(f.top), stars: k === 'night' ? 1 : 0 };
-  });
-  const tops = PERIODS.map((k, i) => (i === curIdx ? live.top : fixedSky(k).top));
-  const lo = Math.max(0, Math.min(3, Math.floor(scrollPos)));
-  const head = mixRgb(tops[lo], tops[Math.min(3, lo + 1)], scrollPos - lo);
-  const dark = isDarkSky(head);
   const missed = missedItems(items, current);
 
   return (
-    <div ref={rootRef} className={`rd${dark ? ' is-dark' : ''}`} style={{ '--rd-head': `rgb(${head.join(',')})` } as CSSProperties}>
+    <div ref={rootRef} className="rd">
       <header className="rd-head">
         <div>
           <h1>오늘</h1>
@@ -210,7 +188,7 @@ export default function RoutineDay() {
             {PERIODS.map((k, i) => (
               <PeriodPage key={k} period={k} when={i < curIdx ? 'past' : i === curIdx ? 'now' : 'next'}
                 fraction={i === curIdx ? periodFraction(k, minutes, dayStart) : 0}
-                items={items.filter(x => x.period === k)} sky={skies[i]} justChecked={justChecked}
+                items={items.filter(x => x.period === k)} justChecked={justChecked}
                 reaction={i === curIdx ? reaction : null} onToggle={onToggle} onBuddy={onBuddy} />
             ))}
           </div>
