@@ -2,8 +2,9 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import { useUIStore } from '../store/uiStore';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import { useHabitStore } from '../store/habitStore';
-import HabitFocusMode from '../components/routines/HabitFocusMode';
+import FocusMode from '../components/routines/FocusMode';
 import TwoMinuteMode from '../components/routines/TwoMinuteMode';
+import { toast } from '../store/toastStore';
 import { routineHomePath } from '../lib/chatHomeFlag';
 
 /**
@@ -22,7 +23,12 @@ export default function HabitTimer() {
   }
 
   const close = () => navigate(routineHomePath(), { replace: true });
+  const done = () => {
+    const { isHabitCompleted, toggleHabitLog } = useHabitStore.getState();
+    try { if (!isHabitCompleted(habit.id)) toggleHabitLog(habit.id); return true; }
+    catch (error) { toast.error(error instanceof Error ? error.message : '저장하지 못했어요.'); return false; }
+  };
   return params.get('mode') === 'twomin'
-    ? <TwoMinuteMode habit={habit} onClose={close} />
-    : <HabitFocusMode habit={habit} onClose={close} />;
+    ? <TwoMinuteMode target={habit} onClose={close} onDone={done} />
+    : <FocusMode target={habit} onClose={close} onDone={done} />;
 }

@@ -252,6 +252,11 @@ function FaithRoutineRow({ routine, viewDate, readOnly = false, onRemove, onComp
     setTimeout(() => setRowStamp(null), 900);
   };
 
+  const complete = () => {
+    try { if (!isCompleted(routine.id, viewDate)) toggleRoutineLog(routine.id, viewDate); return true; }
+    catch (error) { toast.error(error instanceof Error ? error.message : '저장하지 못했어요.'); return false; }
+  };
+
   return (
     <>
       <motion.div
@@ -334,8 +339,8 @@ function FaithRoutineRow({ routine, viewDate, readOnly = false, onRemove, onComp
       </motion.div>
 
       <AnimatePresence>
-        {focusOpen && <FocusMode routine={routine} onClose={() => setFocusOpen(false)} />}
-        {twoMinOpen && <TwoMinuteMode habit={routine} onClose={() => setTwoMinOpen(false)} />}
+        {focusOpen && <FocusMode target={routine} onDone={complete} onClose={() => setFocusOpen(false)} />}
+        {twoMinOpen && <TwoMinuteMode target={routine} onDone={complete} onClose={() => setTwoMinOpen(false)} />}
       </AnimatePresence>
 
       <ConfirmModal

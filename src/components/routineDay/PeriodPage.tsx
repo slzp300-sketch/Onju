@@ -47,7 +47,11 @@ interface Props {
   sky: PageSky;
   justChecked: string | null;
   reaction: BuddyReaction | null;
+  /** 서버가 삭제를 확인하는 중인 항목 */
+  pendingKeys: string[];
   onToggle: (item: DayItem) => void;
+  /** 이름을 눌러 팝업 열기 */
+  onOpen: (item: DayItem) => void;
   onBuddy: () => void;
 }
 
@@ -58,17 +62,21 @@ function stateNote(item: DayItem, missed: boolean) {
   if (item.state === 'alt') return <small><b className="rd-sb">대체</b>{item.altText}</small>;
   if (item.state === 'rest') return <small><b className="rd-sb">쉼</b>오늘은 쉬어요</small>;
   if (missed) return <small className="rd-miss">못 했어요</small>;
-  if (item.source === 'bundle') return <small>습관 {item.size}개</small>;
+  if (item.source === 'bundle') {
+    const steps = item.steps ?? [], done = steps.filter(x => x.state !== 'none').length;
+    return <small>습관 {done ? `${done}/${steps.length}` : steps.length}개</small>;
+  }
+  if (item.hasMemo) return <small>기록 남김</small>;
   return null;
 }
 
-function Row({ item, missed, just, onToggle }: { item: DayItem; missed: boolean; just: boolean; onToggle: () => void }) {
+function Row({ item, missed, just, pending, onToggle, onOpen }: { item: DayItem; missed: boolean; just: boolean; pending: boolean; onToggle: () => void; onOpen: () => void }) {
   const checked = item.state !== 'none';
   const cls = ['rd-ev', item.kind === 'todo' ? 'is-todo' : 'is-routine', `is-${item.state}`, missed ? 'is-missed' : '', just ? 'is-just' : ''].join(' ');
   return (
     <div className={cls}>
-      <p className="rd-nm">{item.title}{stateNote(item, missed)}</p>
-      <button type="button" className="rd-cc" onClick={onToggle} aria-pressed={checked}
+      <button type="button" className="rd-nm" onClick={onOpen} aria-haspopup="dialog">{item.title}{pending ? <small>삭제 확인 중</small> : stateNote(item, missed)}</button>
+      <button type="button" className="rd-cc" disabled={pending} onClick={onToggle} aria-pressed={checked}
         aria-label={`${item.title} ${checked ? '체크 풀기' : '체크'}`}>
         <span>{CHECK}</span>
       </button>
@@ -76,12 +84,13 @@ function Row({ item, missed, just, onToggle }: { item: DayItem; missed: boolean;
   );
 }
 
-function Column({ kind, items, missed, justChecked, onToggle }: { kind: 'routine' | 'todo'; items: DayItem[]; missed: boolean; justChecked: string | null; onToggle: (i: DayItem) => void }) {
+function Column({ kind, items, missed, justChecked, pendingKeys, onToggle, onOpen }: { kind: 'routine' | 'todo'; items: DayItem[]; missed: boolean } & Pick<Props, 'justChecked' | 'pendingKeys' | 'onToggle' | 'onOpen'>) {
   return (
     <div className={`rd-col ${kind === 'todo' ? 'is-todo' : 'is-routine'}`}>
       <h3><i aria-hidden="true" />{kind === 'todo' ? '할 일' : '루틴'}</h3>
       {items.length === 0 && <p className="rd-empty">없어요</p>}
-      {items.map(item => <Row key={item.key} item={item} missed={missed && item.state === 'none'} just={justChecked === item.key} onToggle={() => onToggle(item)} />)}
+      {items.map(item => <Row key={item.key} item={item} missed={missed && item.state === 'none'} just={justChecked === item.key}
+        pending={pendingKeys.includes(item.key)} onToggle={() => onToggle(item)} onOpen={() => onOpen(item)} />)}
     </div>
   );
 }
@@ -104,7 +113,7 @@ function Track({ period, when, fraction, dark, reaction, onBuddy }: Pick<Props, 
   );
 }
 
-export default function PeriodPage({ period, when, fraction, items, sky, justChecked, reaction, onToggle, onBuddy }: Props) {
+export default function PeriodPage({ period, when, fraction, items, sky, justChecked, reaction, pendingKeys, onToggle, onOpen, onBuddy }: Props) {
   const done = items.filter(x => x.state !== 'none').length;
   const style = { '--rd-top': sky.top, '--rd-bottom': sky.bottom, '--rd-stars': sky.stars } as CSSProperties;
   return (
@@ -124,9 +133,9 @@ export default function PeriodPage({ period, when, fraction, items, sky, justChe
         <b className={`rd-cnt${items.length && done === items.length ? ' is-all' : ''}`}>{done}/{items.length}</b>
       </div>
       <div className="rd-cols">
-        <Column kind="routine" items={items.filter(x => x.kind === 'routine')} missed={when === 'past'} justChecked={justChecked} onToggle={onToggle} />
+        <Column kind="routine" items={items.filter(x => x.kind === 'routine')} missed={when === 'past'} justChecked={justChecked} pendingKeys={pendingKeys} onToggle={onToggle} onOpen={onOpen} />
         <Track period={period} when={when} fraction={fraction} dark={sky.dark} reaction={reaction} onBuddy={onBuddy} />
-        <Column kind="todo" items={items.filter(x => x.kind === 'todo')} missed={when === 'past'} justChecked={justChecked} onToggle={onToggle} />
+        <Column kind="todo" items={items.filter(x => x.kind === 'todo')} missed={when === 'past'} justChecked={justChecked} pendingKeys={pendingKeys} onToggle={onToggle} onOpen={onOpen} />
       </div>
     </section>
   );

@@ -49,7 +49,7 @@ function PrayerMemoEditor({ isOpen, onClose, onSave, initialMemo, draftKey, base
 
   return (
     <>
-      <OverlayDialog isOpen={isOpen} onClose={requestClose} labelledBy={titleId} variant="sheet" className="memo-editor-sheet">
+      <OverlayDialog isOpen={isOpen} onClose={requestClose} labelledBy={titleId} className="memo-editor-sheet">
             <div className="memo-editor-header">
               <h3 id={titleId} className="font-bold text-label-strong">기도 메모</h3>
               <button onClick={requestClose} aria-label="기도 메모 닫기" className="flex size-11 items-center justify-center"><X size={20} className="text-label-alt" /></button>
@@ -87,7 +87,7 @@ function PrayerMemoEditor({ isOpen, onClose, onSave, initialMemo, draftKey, base
             </fieldset>
             </div>
             <div className="memo-editor-actions">
-            <Button fullWidth disabled={draft.awaitingChoice} onClick={handleSave}>저장</Button>
+            <Button fullWidth disabled={draft.awaitingChoice || !content.trim()} onClick={handleSave}>저장</Button>
             <button
               onClick={requestClose}
               className="min-h-11 w-full text-center text-caption1 font-semibold text-label-alt pt-3"

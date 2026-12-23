@@ -6,11 +6,17 @@ import { Flame, Plus, X } from '../icons';
 import OverlayDialog from '../components/ui/OverlayDialog';
 import PeriodPage, { type BuddyReaction, type PageSky } from '../components/routineDay/PeriodPage';
 import MissedBar from '../components/routineDay/MissedBar';
+import ReviewRecoveryBar from '../components/routineDay/ReviewRecoveryBar';
+import ItemLayer, { type OpenItem } from '../components/routineDay/ItemLayer';
+import OtherRoutines from '../components/routineDay/OtherRoutines';
+import { useOtherRoutines } from '../hooks/useOtherRoutines';
+import { usePlanDeletionIds } from '../hooks/usePlanDeletionIds';
+import { useRecordDeletionIds } from '../hooks/useRecordDeletionIds';
 import { useRoutineDay } from '../hooks/useRoutineDay';
 import { useHabitStore } from '../store/habitStore';
 import { useRoutineStore } from '../store/routineStore';
 import { calcStreak } from '../utils/completion';
-import { missedItems, periodCount, type DayItem } from '../lib/routineDay/dayItems';
+import { missedItems, periodCount, type CheckState, type DayItem } from '../lib/routineDay/dayItems';
 import {
   DAY_START_CHOICES, celestialPos, PERIODS, PERIOD_LABEL, fixedSky, formatClock, isDarkSky, liveSky, mixRgb, periodFraction, periodIndex, rgb,
 } from '../lib/routineDay/periods';
@@ -29,7 +35,10 @@ const ADD_OPTIONS = [
 /** 새 디자인 루틴 화면: 아침·점심·저녁·밤 네 칸을 아래로 넘기는 하루. */
 export default function RoutineDay() {
   const navigate = useNavigate();
-  const { minutes, date, dayStart, setDayStart, current, items, toggle, moveToNow, saveFailed } = useRoutineDay();
+  const day = useRoutineDay();
+  const { minutes, date, dayStart, setDayStart, current, items, saveFailed } = day;
+  const pendingKeys = [...useRecordDeletionIds(), ...usePlanDeletionIds()];
+  const others = useOtherRoutines(date).length;
   const { habits, habitLogs } = useHabitStore();
   const { faithRoutines, logs } = useRoutineStore();
   const streak = calcStreak(faithRoutines, logs, date, habits, habitLogs).current;
@@ -43,6 +52,8 @@ export default function RoutineDay() {
   const [justChecked, setJustChecked] = useState<string | null>(null);
   const [reaction, setReaction] = useState<BuddyReaction | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [othersOpen, setOthersOpen] = useState(false);
+  const [opened, setOpened] = useState<OpenItem | null>(null);
   const addTitle = useId();
   const curIdx = periodIndex(current);
 
@@ -130,18 +141,27 @@ export default function RoutineDay() {
 
   const react = (kind: BuddyReaction['kind'], tip?: string) => setReaction(r => ({ kind, tip, n: (r?.n ?? 0) + 1 }));
 
-  const onToggle = (item: DayItem) => {
-    const checked = toggle(item);
-    setJustChecked(checked ? item.key : null);
-    if (!checked) { toast.info('체크를 풀었어요'); return; }
-    if (item.period !== current) return;
-    const rest = items.filter(x => x.period === current && x.key !== item.key && x.state === 'none');
-    if (rest.length === 0) { react('joy', '다 했다!'); toast.success(`${PERIOD_LABEL[current]} 다 했어요!`); }
-    else react('hop', '좋아요!');
+  /** 체크 상태를 바꾸고 돌멩이가 반응한다. 저장하지 못했으면 안내하고 false. */
+  const mark = (item: DayItem, target: CheckState): boolean => {
+    try { day.setState(item, target); }
+    catch (error) { toast.error(error instanceof Error ? error.message : '저장하지 못했어요. 다시 시도해 주세요.'); return false; }
+    setJustChecked(target === 'none' ? null : item.key);
+    if (target === 'none') { toast.info('체크를 풀었어요'); return true; }
+    if (target === 'alt') toast.success(item.altText ? `대체로 했어요: ${item.altText}` : '대체로 했어요');
+    if (target === 'rest') toast.info('오늘은 쉬어 가요');
+    if (item.period !== current) return true;
+    // 묶음 안의 습관 하나를 했으면, 그 묶음은 나머지 습관까지 끝나야 다 한 것으로 본다
+    const left = items.some(x => x.period === current && x.key !== item.key && x.state === 'none'
+      && !(x.steps?.some(s => s.key === item.key) && x.steps.every(s => s.key === item.key || s.state !== 'none')));
+    if (!left) { react('joy', '다 했다!'); toast.success(`${PERIOD_LABEL[current]} 다 했어요!`); }
+    else if (target !== 'rest') react('hop', target === 'alt' ? '이것도 충분해요' : '좋아요!');
+    return true;
   };
+  const onToggle = (item: DayItem) => { mark(item, item.state === 'none' ? 'done' : 'none'); };
+  const onOpen = (item: DayItem) => setOpened({ key: item.key, open: true });
 
   const onMove = (xs: DayItem[]) => {
-    moveToNow(xs.map(x => x.key));
+    day.moveTo(xs.map(x => x.key), current);
     toast.success(xs.length > 1 ? `${xs.length}개를 ${PERIOD_LABEL[current]}으로 옮겼어요` : `${PERIOD_LABEL[current]}으로 옮겼어요`);
   };
 
@@ -174,6 +194,7 @@ export default function RoutineDay() {
   const missed = missedItems(items, current);
 
   return (
+    <>
     <div ref={rootRef} className={`rd${dark ? ' is-dark' : ''}`} style={{ '--rd-head': `rgb(${head.join(',')})` } as CSSProperties}>
       <header className="rd-head">
         <div>
@@ -203,7 +224,8 @@ export default function RoutineDay() {
         })}
       </div>
 
-      <MissedBar items={missed} current={current} onToggle={onToggle} onMove={onMove} />
+      <ReviewRecoveryBar />
+      <MissedBar items={missed} current={current} onToggle={onToggle} onOpen={onOpen} onMove={onMove} />
       {saveFailed && <p role="alert" className="rd-warn">시간대를 이 기기에 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.</p>}
 
       <div className="rd-snapw">
@@ -212,14 +234,20 @@ export default function RoutineDay() {
             {PERIODS.map((k, i) => (
               <PeriodPage key={k} period={k} when={i < curIdx ? 'past' : i === curIdx ? 'now' : 'next'}
                 fraction={i === curIdx ? periodFraction(k, minutes, dayStart) : 0}
-                items={items.filter(x => x.period === k)} sky={skies[i]} justChecked={justChecked}
-                reaction={i === curIdx ? reaction : null} onToggle={onToggle} onBuddy={onBuddy} />
+                items={items.filter(x => x.period === k)} sky={skies[i]} justChecked={justChecked} pendingKeys={pendingKeys}
+                reaction={i === curIdx ? reaction : null} onToggle={onToggle} onOpen={onOpen} onBuddy={onBuddy} />
             ))}
           </div>
         </div>
       </div>
 
-      <OverlayDialog isOpen={dayOpen} onClose={() => setDayOpen(false)} labelledBy={dayTitle} variant="sheet">
+    </div>
+
+      {/* 팝업은 .rd 바깥에 둔다: 팝업 안에서 굴린 휠이 시간대 칸을 넘기지 않게 */}
+      <ItemLayer day={day} opened={opened} setOpened={setOpened} pendingKeys={pendingKeys} mark={mark}
+        onMoved={to => goPage(periodIndex(to))} />
+
+      <OverlayDialog isOpen={dayOpen} onClose={() => setDayOpen(false)} labelledBy={dayTitle} className="rdi-dialog">
         <div className="flex items-center gap-2 px-5 pt-4 pb-1">
           <h2 id={dayTitle} className="min-w-0 flex-1 text-headline1 font-bold">하루가 바뀌는 시각</h2>
           <button type="button" aria-label="닫기" className="icon-button" onClick={() => setDayOpen(false)}><X size={20} /></button>
@@ -236,7 +264,7 @@ export default function RoutineDay() {
         <p className="px-5 pb-5 text-caption1 text-label-assistive">지금은 이 기기에만 저장돼요.</p>
       </OverlayDialog>
 
-      <OverlayDialog isOpen={addOpen} onClose={() => setAddOpen(false)} labelledBy={addTitle} variant="sheet">
+      <OverlayDialog isOpen={addOpen} onClose={() => setAddOpen(false)} labelledBy={addTitle} className="rdi-dialog">
         <div className="flex items-center gap-2 px-5 pt-4 pb-2">
           <h2 id={addTitle} className="min-w-0 flex-1 text-headline1 font-bold">무엇을 추가할까요?</h2>
           <button type="button" aria-label="닫기" className="icon-button" onClick={() => setAddOpen(false)}><X size={20} /></button>
@@ -249,8 +277,12 @@ export default function RoutineDay() {
               <span className="text-caption1 text-label-alt">{o.sub}</span>
             </button>
           ))}
+          <div className="mx-3 my-2 border-t border-line-soft" />
+          {others > 0 && <button type="button" className="rdi-row" onClick={() => { setAddOpen(false); setOthersOpen(true); }}><span>오늘 안 하는 루틴</span><small>{others}개 ›</small></button>}
+          <button type="button" className="rdi-row" onClick={() => { setAddOpen(false); navigate('/faith-notes'); }}><span>말씀·기도 기록</span><small>›</small></button>
         </div>
       </OverlayDialog>
-    </div>
+      <OtherRoutines isOpen={othersOpen} date={date} onClose={() => setOthersOpen(false)} onBack={() => { setOthersOpen(false); setAddOpen(true); }} />
+    </>
   );
 }

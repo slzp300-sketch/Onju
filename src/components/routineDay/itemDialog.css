@@ -1,0 +1,63 @@
+/* 항목 팝업 (움직이는 시안 v21 값). 이름은 모두 rdi- 로 시작한다. */
+.viewport-dialog.rdi-dialog { left: 16px; right: 16px; border-radius: 24px; }
+.rdi { padding: 22px 20px 20px; color: #2D2C29; }
+.rdi-head { position: relative; padding-right: 40px; }
+.rdi-head h2 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.rdi-head p { margin: 4px 0 0; font-size: 14px; color: #6B6862; overflow-wrap: anywhere; }
+.rdi-x { position: absolute; top: -10px; right: -10px; color: #6B6862; }
+.rdi-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -12px 0 0 -4px; font-size: 13.5px; font-weight: 600; color: #6B6862; text-align: left; }
+
+.rdi-week { margin-top: 16px; }
+.rdi-week p, .rdi-goal { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; font-size: 14.5px; }
+.rdi-week b, .rdi-goal b { font-weight: 600; color: #6B6862; }
+.rdi-week div { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.rdi-week i { height: 12px; border-radius: 6px; background: #E9E7E1; }
+.rdi-week i.is-off { background: transparent; box-shadow: inset 0 0 0 1px #E9E7E1; }
+.rdi-week i.is-done { background: #9DCB3E; }
+.rdi-week i.is-today { outline: 1.5px solid #2D2C29; outline-offset: 1.5px; }
+.rdi-goal { margin-top: 14px; }
+.rdi-goal b { min-width: 0; overflow-wrap: anywhere; text-align: right; }
+.rdi-goal i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
+.rdi-note, .rdi-memo { margin: 14px 0 0; font-size: 13.5px; line-height: 1.5; color: #6B6862; overflow-wrap: anywhere; }
+.rdi-memo { display: -webkit-box; overflow: hidden; padding: 10px 14px; border-radius: 14px; background: #F6F5F2; color: #2D2C29; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+
+.rdi-gl { margin: 16px 0 8px; font-size: 12.5px; font-weight: 700; color: #6B6862; }
+.rdi-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rdi-act { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px 6px; border-radius: 22px; background: rgba(45, 44, 41, 0.05); font-size: 13px; font-weight: 600; line-height: 1.2; transition: transform 0.12s; }
+.rdi-act svg { flex: none; }
+.rdi-act:active { transform: scale(0.97); }
+.rdi-act:disabled { color: #8C8983; }
+.rdi-act.is-main { background: #2D2C29; color: #fff; }
+.rdi-act.is-alt { background: #FFEFA8; color: #6B4E00; }
+.rdi-act.is-rest { background: #FBD5D0; color: #9B2C22; }
+.rdi-move { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.rdi-move button { min-height: 44px; border-radius: 999px; background: rgba(45, 44, 41, 0.05); font-size: 13.5px; font-weight: 600; }
+.rdi-move button:disabled { background: #2D2C29; color: #fff; }
+.rdi-link { display: block; min-height: 44px; margin: 6px 0 -10px; font-size: 13.5px; font-weight: 600; color: #6B6862; }
+
+/* 루틴 묶음 안의 습관 */
+.rdi-steps { margin: 14px 0 0; padding: 2px 4px 2px 14px; border-radius: 16px; background: #F6F5F2; list-style: none; }
+.rdi-steps li { display: flex; align-items: center; }
+.rdi-steps li + li { border-top: 1px solid rgba(45, 44, 41, 0.07); }
+.rdi-sn { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 48px; text-align: left; font-size: 14.5px; font-weight: 600; }
+.rdi-sn span { min-width: 0; overflow-wrap: anywhere; }
+.rdi-sn small { flex: none; font-size: 12px; font-weight: 700; }
+.rdi-sc { display: grid; place-items: center; flex: none; width: 44px; height: 48px; }
+.rdi-sc i { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid #CFCBC3; border-radius: 8px; background: #fff; color: transparent; }
+.rdi-steps .is-done small { color: #2B6A37; }
+.rdi-steps .is-done .rdi-sc i { border-color: #3A9A4D; background: #3A9A4D; color: #fff; }
+.rdi-steps .is-alt small { color: #7A5A00; }
+.rdi-steps .is-alt .rdi-sc i { border-color: #E3B400; background: #E3B400; color: #fff; }
+.rdi-steps .is-rest small { color: #9B2C22; }
+.rdi-steps .is-rest .rdi-sc i { border-color: #D9483B; background: #D9483B; color: #fff; }
+
+/* 추가 팝업의 '보기' 줄, 오늘 안 하는 루틴 목록 */
+.rdi-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; border-radius: 14px; text-align: left; font-size: 15px; font-weight: 600; }
+.rdi-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rdi-row small { flex: none; font-size: 13px; font-weight: 500; color: #6B6862; }
+
+/* 좁은 화면(320px)과 큰 글씨: 그림을 글씨 위로 올려 잘리지 않게 한다 */
+@media (max-width: 359px) {
+  .rdi { padding-inline: 16px; }
+  .rdi-act { flex-direction: column; gap: 3px; min-height: 56px; border-radius: 18px; }
+}

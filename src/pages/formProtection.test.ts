@@ -35,7 +35,7 @@ const cases = [
   ['할 일', TodoNew, '/todos/new'], ['일기', Diary, '/diary'],
 ] as const;
 async function render(element: ReactNode, path: string) {
-  router = createMemoryRouter([{ path: '/', element: h('p', null, '홈') }, { path: '/goals/monthly', element: h('p', null, '목표 목록') }, { path: path.includes('/edit/') ? path.replace(/\/[^/]+$/, '/:id') : path, element }], { initialEntries: ['/',path] });
+  router = createMemoryRouter([{ path: '/', element: h('p', null, '홈') }, { path: '/routine', element: h('p', null, '루틴') }, { path: '/goals/monthly', element: h('p', null, '목표 목록') }, { path: path.includes('/edit/') ? path.replace(/\/[^/]+$/, '/:id') : path, element }], { initialEntries: ['/',path] });
   await act(async () => root.render(h(RouterProvider, { router })));
 }
 async function fill(value: string) {
@@ -80,7 +80,7 @@ test('할 일 저장은 확인 없이 이동하고 연속 클릭은 한 건만 �
   await render(h(TodoNew), '/todos/new'); await fill('한 번만 저장');
   const button = [...host.querySelectorAll('button')].find(b => b.textContent?.includes('추가하기'))!;
   await act(async () => { button.click(); button.click(); });
-  expect(useTodoStore.getState().todos).toHaveLength(1); expect(router.state.location.pathname).toBe('/');
+  expect(useTodoStore.getState().todos).toHaveLength(1); expect(router.state.location.pathname).toBe('/routine');
   expect(host.textContent).not.toContain('저장하지 않고');
 });
 test('새로고침 이탈은 변경이 있을 때만 막는다', async () => {
