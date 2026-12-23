@@ -15,6 +15,8 @@ import { useCheerStore } from '../../store/cheerStore';
 import * as repos from '../../data/repos';
 import { listMyGroups, listMyCheers } from '../../data/groupRepos';
 import { toast } from '../../store/toastStore';
+import { useRoutineDayLocal } from '../routineDay/localSeam';
+import { today } from '../../utils/date';
 import { flush, pendingCount, pendingGoalIds, pendingPracticeIds, pendingPlanIds, pendingRecordIds } from './outbox';
 
 /** hydrate로 인한 setState가 설정 동기화 구독을 다시 트리거하지 않도록 막는 플래그 */
@@ -57,6 +59,8 @@ export async function hydrateUserData(userId: string): Promise<void> {
   if (hydratedFor === userId) return;
   if (activeUserId === userId && activeHydration) return activeHydration;
   activeUserId = userId;
+  // 하루가 바뀌는 시각을 먼저 읽어 통계·연속 기록·위젯이 루틴 화면과 같은 '오늘'을 쓰게 한다.
+  useRoutineDayLocal.getState().load(userId, today());
   const version = generation;
   const task = performHydration(userId, version);
   activeHydration = task;

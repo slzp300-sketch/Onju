@@ -59,6 +59,7 @@ export function useRoutineDay() {
         }
         break;
       case 'faith':
+        // 대체를 풀면 안 한 상태로 돌아간다(기기에만 있던 대체와 서버에 저장된 대체 모두).
         if (item.state === 'alt') local.setFaithAlt(date, item.id, false);
         else if (item.state === 'rest') skipRoutineLog(item.id, date);
         else toggleRoutineLog(item.id, date);

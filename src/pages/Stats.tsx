@@ -15,7 +15,7 @@ import { useGoalStore } from '../store/goalStore';
 import { useDiaryStore } from '../store/diaryStore';
 import { useSettingsStore } from '../store/settingsStore';
 import {
-  today, getWeekDays, ALL_DAY_LABELS, elapsedDays,
+  today, logicalNow, getWeekDays, ALL_DAY_LABELS, elapsedDays,
   getWeekRangeText, getReviewPrompt,
 } from '../utils/date';
 import { calcReviewStreak } from '../utils/reviewStreak';
@@ -178,7 +178,7 @@ function GoalStatCard({ goal, past = false, rate, adherence, items, onClick }: {
             </span>
           )}
           <span className="text-caption2 text-label-assistive ml-auto">
-            {past ? '종료' : goal.startDate > format(new Date(), 'yyyy-MM-dd') ? '시작 전' : `D+${Math.max(0, elapsed - 1)} · ${elapsed}/${total}일`}
+            {past ? '종료' : goal.startDate > format(logicalNow(), 'yyyy-MM-dd') ? '시작 전' : `D+${Math.max(0, elapsed - 1)} · ${elapsed}/${total}일`}
           </span>
         </div>
         <p className={`text-body2 font-bold leading-snug ${past ? 'text-label-alt' : 'text-label-strong'}`}>
@@ -363,7 +363,7 @@ function computeWeek(
   faithRoutines: DailyRoutine[],
   logs: { id: string; routineId: string; userId: string; date: string; completed: boolean; skipped?: boolean }[],
 ): WeekDayInfo[] {
-  const todayMid = new Date(new Date().setHours(23, 59, 59, 999));
+  const todayMid = new Date(logicalNow().setHours(23, 59, 59, 999));
   return weekDays.map(d => {
     const ds = format(d, 'yyyy-MM-dd');
     const c = getDayCompletion(ds, habits, habitLogs, faithRoutines, logs, d > todayMid);
@@ -376,8 +376,8 @@ function WeeklyTab() {
   const { habits, habitLogs } = useHabitStore();
   const { weekStartDay } = useSettingsStore();
 
-  const thisWeekDays = getWeekDays(new Date(), weekStartDay as 0 | 1);
-  const lastWeekDate = new Date(); lastWeekDate.setDate(lastWeekDate.getDate() - 7);
+  const thisWeekDays = getWeekDays(logicalNow(), weekStartDay as 0 | 1);
+  const lastWeekDate = logicalNow(); lastWeekDate.setDate(lastWeekDate.getDate() - 7);
   const lastWeekDays = getWeekDays(lastWeekDate, weekStartDay as 0 | 1);
 
   const week     = computeWeek(thisWeekDays, habits, habitLogs, faithRoutines, logs);
@@ -410,7 +410,7 @@ function WeeklyTab() {
   ].sort((a, b) => b.done - a.done);
   const bestHabit = habitConsistency[0]?.done > 0 ? habitConsistency[0] : null;
 
-  const nowMid = new Date(new Date().setHours(23, 59, 59, 999));
+  const nowMid = new Date(logicalNow().setHours(23, 59, 59, 999));
 
   // 이번 주 vs 지난주 평균 달성률
   const lastObligation = lastWeek.filter(d => d.state !== 'future' && d.state !== 'rest');
@@ -430,7 +430,7 @@ function WeeklyTab() {
   // 요일별 패턴 (최근 4주 의무일 평균)
   const weekdayBuckets = Array.from({ length: 7 }, () => ({ sum: 0, count: 0 }));
   for (let i = 0; i < 28; i++) {
-    const d = new Date(); d.setDate(d.getDate() - i);
+    const d = logicalNow(); d.setDate(d.getDate() - i);
     if (d > nowMid) continue;
     const c = getDayCompletion(format(d, 'yyyy-MM-dd'), habits, habitLogs, faithRoutines, logs, false);
     if (c.combinedRate < 0) continue; // 쉬는 날 제외
@@ -457,7 +457,7 @@ function WeeklyTab() {
       <div className="stats-paper-card px-4 py-4">
         <div className="flex items-center justify-between mb-3">
           <p className="text-body2 font-bold text-label-strong">이번 주 달성</p>
-          <p className="text-caption1 text-label-alt">{getWeekRangeText(new Date(), weekStartDay as 0 | 1)}</p>
+          <p className="text-caption1 text-label-alt">{getWeekRangeText(logicalNow(), weekStartDay as 0 | 1)}</p>
         </div>
 
         {hasData ? (
@@ -563,7 +563,7 @@ function RecordsTab() {
   /* ── 일기 집계 ── */
   const diaries = [...entries].sort((a, b) => (a.date < b.date ? 1 : -1));
   const diaryStreak = calcDiaryStreak(entries.map(e => e.date));
-  const thisMonth = format(new Date(), 'yyyy-MM');
+  const thisMonth = format(logicalNow(), 'yyyy-MM');
   const thisMonthCount = entries.filter(e => e.date.startsWith(thisMonth)).length;
   const diaryMoodCounts = DIARY_MOODS.map(m => ({
     ...m, count: entries.filter(e => e.mood === m.key).length,
@@ -590,7 +590,7 @@ function RecordsTab() {
       <ReviewBanner
         completed={reviewPrompt.completed}
         overdue={reviewPrompt.overdue}
-        weekRangeText={getWeekRangeText(new Date(), weekStartDay as 0 | 1)}
+        weekRangeText={getWeekRangeText(logicalNow(), weekStartDay as 0 | 1)}
         streak={reviewStreak}
         onStart={() => navigate('/review', {
           state: {
@@ -617,7 +617,7 @@ function RecordsTab() {
               <SummaryStat label="연속 작성" value={diaryStreak > 0 ? `${diaryStreak}일` : '-'}
                 sub={diaryStreak >= 2 ? '🔥 이어가는 중' : diaryStreak === 1 ? '오늘 작성' : '오늘 써볼까요'}
                 subColor={diaryStreak >= 2 ? 'text-cautionary' : 'text-label-assistive'} />
-              <SummaryStat label="이번 달" value={`${thisMonthCount}일`} sub={format(new Date(), 'M월')} subColor="text-label-assistive" />
+              <SummaryStat label="이번 달" value={`${thisMonthCount}일`} sub={format(logicalNow(), 'M월')} subColor="text-label-assistive" />
             </div>
 
             {diaryMoodTotal > 0 && (

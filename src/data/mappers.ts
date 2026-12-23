@@ -91,6 +91,7 @@ export function routineLogFromRow(row: any): RoutineLog {
     date: row.date,
     completed: row.completed,
     skipped: row.skipped || undefined,
+    substitute: row.substitute || undefined,
     memo: row.memo ?? undefined,
     completedAt: row.completed_at ?? undefined,
   };

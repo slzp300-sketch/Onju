@@ -108,6 +108,8 @@ export interface RoutineLog {
   date: string; // YYYY-MM-DD
   completed: boolean;
   skipped?: boolean; // 쉬어가기 (completed와 상호배타)
+  /** 대체(작은 버전)로 함. 달성으로 세도록 항상 completed=true 와 함께 둔다. */
+  substitute?: boolean;
   memo?: string;
   completedAt?: string;
 }

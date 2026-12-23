@@ -20,6 +20,8 @@ interface RoutineState {
   logs: RoutineLog[];
   toggleRoutineLog: (routineId: string, date?: string) => void;
   skipRoutineLog: (routineId: string, date?: string) => void;
+  /** '대체'(작은 버전으로 함) 켜고 끄기. 켜면 달성으로 세고, 끄면 안 한 상태로 돌아간다. */
+  setRoutineSubstitute: (routineId: string, date: string, on: boolean) => void;
   /** 체크 로그에 기록(말씀·기도 JSON)을 남긴다 — 해당 날짜 로그가 있을 때만 */
   updateLogMemo: (routineId: string, date: string, memo: string, base?: RoutineLog) => void;
   isCompleted: (routineId: string, date?: string) => boolean;
@@ -53,6 +55,7 @@ export const useRoutineStore = create<RoutineState>()(
             ...existing,
             completed: !existing.completed,
             skipped: false,
+            substitute: undefined,
             completedAt: !existing.completed ? new Date().toISOString() : undefined,
           };
 
@@ -87,7 +90,7 @@ export const useRoutineStore = create<RoutineState>()(
         const existing = logs.find(l => l.routineId === routineId && l.date === today);
         let next: RoutineLog;
         if (existing) {
-          next = { ...existing, skipped: !existing.skipped, completed: false, completedAt: undefined };
+          next = { ...existing, skipped: !existing.skipped, completed: false, substitute: undefined, completedAt: undefined };
 
         } else {
           next = {
@@ -96,6 +99,20 @@ export const useRoutineStore = create<RoutineState>()(
           };
 
         }
+        next={...next,checkRequestId:newId()};
+        if(!existing)next.memoRevision=next.checkRequestId;
+        upsertRoutineLog(next);
+        set({logs:existing?logs.map(l=>l===existing?next:l):[...logs,next]});
+      },
+
+      setRoutineSubstitute: (routineId, date, on) => {
+        const { logs } = get();
+        const existing = logs.find(l => l.routineId === routineId && l.date === date);
+        if (!on && !existing?.substitute) return;
+        let next: RoutineLog = on
+          ? { ...(existing ?? { id: newId(), routineId, userId: '', date }), completed: true, skipped: false, substitute: true,
+              completedAt: existing?.completed && existing.completedAt ? existing.completedAt : new Date().toISOString() }
+          : { ...existing!, completed: false, skipped: false, substitute: undefined, completedAt: undefined };
         next={...next,checkRequestId:newId()};
         if(!existing)next.memoRevision=next.checkRequestId;
         upsertRoutineLog(next);
@@ -176,6 +193,8 @@ if(typeof window!=='undefined')window.addEventListener('onju-record-saved',event
     if(`${l.routineId}:${l.date}`!==id)return [l];
     if(kind==='memo' && l.memoRevision===revision)return remote?[l.checkRequestId?{...l,id:remote.id,memo:remote.memo,memoRevision:remote.memoRevision}:remote]:l.checkRequestId?[{...l,memo:undefined,memoRevision:undefined}]:[];
     if(kind==='check' && l.checkRequestId===revision && remote)return [{...l,id:remote.id,checkRequestId:undefined,completed:remote.completed,skipped:remote.skipped,completedAt:remote.completedAt,
+      // 서버가 아직 대체 칸을 모르면(응답에 칸이 없음) 기기의 표시를 그대로 둔다.
+      substitute:'substitute' in current?remote.substitute:l.substitute,
       ...(l.memoRevision===revision?{memo:remote.memo,memoRevision:remote.memoRevision}:{})}];
     return [l];
   })}));

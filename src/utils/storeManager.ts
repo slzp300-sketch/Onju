@@ -11,6 +11,7 @@ import { useNotificationStore } from '../store/notificationStore';
 import { useTreeStore } from '../store/treeStore';
 import { useUIStore } from '../store/uiStore';
 import { queryClient } from '../lib/queryClient';
+import { useRoutineDayLocal } from '../lib/routineDay/localSeam';
 
 /**
  * 로그아웃 시 전체 사용자 데이터 초기화.
@@ -37,6 +38,8 @@ export function clearStores() {
     reviewEnabled: true,
   });
   useTreeStore.setState({ lastCelebratedStage: null });
+  // 루틴 화면 값은 계정별로 기기에 보관하고, 화면에 올려 둔 것과 '하루가 바뀌는 시각'만 비운다.
+  useRoutineDayLocal.getState().load('', '');
   useUIStore.setState({ dataHydrated: false, pendingStageUp: null, pendingUnlockCelebration: false, newSlotCount: 0 });
 
   const keys = [

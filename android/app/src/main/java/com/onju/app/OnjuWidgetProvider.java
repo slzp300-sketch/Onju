@@ -45,7 +45,7 @@ public class OnjuWidgetProvider extends AppWidgetProvider {
                 String kind = intent.getStringExtra("kind");
                 String date = intent.getStringExtra("date");
                 WidgetStore.appendPending(ctx, kind != null ? kind : "faith", id,
-                        date != null ? date : todayIso());
+                        date != null ? date : todayIso(ctx));
                 refreshAll(ctx);
             }
         }
@@ -96,7 +96,7 @@ public class OnjuWidgetProvider extends AppWidgetProvider {
         // ── 오늘 미완료 체크 행 ──
         JSONArray pending = snap.optJSONArray("pending");
         Set<String> tapped = tappedToday(ctx);
-        String date = todayIso();
+        String date = todayIso(ctx);
         for (int i = 0; i < 3; i++) {
             JSONObject item = pending != null && i < pending.length() ? pending.optJSONObject(i) : null;
             if (item == null) {
@@ -143,7 +143,7 @@ public class OnjuWidgetProvider extends AppWidgetProvider {
     /** 오늘 날짜로 보류 큐에 들어있는 항목 id 집합(낙관적 체크 표시용). */
     private static Set<String> tappedToday(Context ctx) {
         Set<String> set = new HashSet<>();
-        String today = todayIso();
+        String today = todayIso(ctx);
         JSONArray arr = parseArray(WidgetStore.readPending(ctx));
         if (arr != null) {
             for (int i = 0; i < arr.length(); i++) {
@@ -192,8 +192,14 @@ public class OnjuWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    private static String todayIso() {
-        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    /**
+     * 앱과 같은 '오늘'. 앱이 넘겨 준 '하루가 바뀌는 시각'(0~6시, 없으면 0시) 전이면 아직 전날이다.
+     */
+    private static String todayIso(Context ctx) {
+        JSONObject snap = parse(WidgetStore.readSnapshot(ctx));
+        int startHour = snap != null ? Math.max(0, Math.min(6, snap.optInt("dayStartHour", 0))) : 0;
+        Date logical = new Date(System.currentTimeMillis() - startHour * 3600000L);
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(logical);
     }
 
     private static JSONObject parse(String s) {
