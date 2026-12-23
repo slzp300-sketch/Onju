@@ -96,12 +96,14 @@ src/
   기기에 계정별로 먼저 저장하고 `sync_routine_day` RPC로 서버와 맞춘다(계산은 `seamSync.ts`). 아웃박스를 쓰지 않는다.
   서버 값과 다른 것만 올리고, 서버는 더 늦게 바꾼 쪽을 남긴 뒤 현재 값을 돌려준다. 바꾼 시각을 모르는 예전 기기 값은
   서버에 값이 없을 때만 올라간다. 실패하면 기기 값을 그대로 두고 다시 시도하며, 올리지 못한 값을 지우지 않는다.
+  서버 응답에 없는 값도 기기에서 지우지 않고 다시 올린다(DB를 되돌렸다 다시 적용해도 남게). 두 달 지난 할 일의 시간대만 기기가 정리한다.
   시간대는 `item_time_slots`·`item_day_moves`에 따로 둔다(habits·todos 등에 칸을 더하면 기준 revision이 바뀌어 편집과 충돌한다).
   하루가 바뀌는 시각은 `user_settings.day_start_hour` 칸이다(settings jsonb 통째 upsert에 지워지지 않게). `utils/date`의
   `today()`·`logicalNow()`가 이 값을 따르므로 통계·연속 기록·위젯도 같은 '오늘'을 쓴다. 날짜 기준은 `new Date()` 대신 이 둘을 쓸 것.
 - 신앙 루틴 '대체'는 `routine_logs.substitute`에 `completed=true`와 함께 저장한다(달성으로 센다). 수행 체크와 같은
   `save_record` check 요청에 `substitute`를 실어 보내며, 값이 없는 예전 앱의 체크는 대체를 푼다. 기기에만 있던 대체는
-  서버가 준비된 것(`sync_routine_day` 성공)을 확인하고 데이터를 불러온 뒤에만 수행 기록으로 옮긴다.
+  서버가 준비된 것(`sync_routine_day` 성공)을 확인하고, hydrate가 서버의 수행 기록을 실제로 넣은 뒤(`markRoutineLogsLoaded`)에만
+  수행 기록으로 옮긴다. 되돌리는 SQL은 `supabase/rollbacks/`에 있다(자동 적용되지 않음).
   `202612230001` SQL은 추가만 하는 변경이며 운영 적용 여부는 사용자가 확인한다(적용 전에는 값이 기기에만 남는다).
 - 인증: Supabase Auth (이메일/구글/카카오) — `docs/NATIVE_OAUTH.md` 참고
 - 새 엔티티 ID는 반드시 `utils/id.ts`의 `newId()` (uuid PK)

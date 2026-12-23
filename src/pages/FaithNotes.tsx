@@ -15,7 +15,7 @@ import { useRoutineStore } from '../store/routineStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { toast } from '../store/toastStore';
 import { parseFaithMemo, type FaithMemoData } from '../utils/faithMemo';
-import { getWeekRangeFor } from '../utils/date';
+import { getWeekRangeFor, logicalNow, today } from '../utils/date';
 import { WEEKDAY_LABELS } from '../types';
 
 interface Note {
@@ -54,8 +54,8 @@ function Notes() {
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [logs, faithRoutines, personalRoutines]);
 
-  const todayIso = format(new Date(), 'yyyy-MM-dd');
-  const weekStartIso = format(getWeekRangeFor(new Date(), weekStartDay).start, 'yyyy-MM-dd');
+  const todayIso = today();
+  const weekStartIso = format(getWeekRangeFor(logicalNow(), weekStartDay).start, 'yyyy-MM-dd');
   const thisWeekCount = notes.filter(n => n.date >= weekStartIso).length;
   const answeredCount = notes.filter(n => n.memo.type === 'prayer' && n.memo.answered).length;
 
@@ -63,7 +63,7 @@ function Notes() {
   const streak = useMemo(() => {
     const days = new Set(notes.map(n => n.date));
     let count = 0;
-    const cursor = new Date();
+    const cursor = logicalNow();
     if (!days.has(format(cursor, 'yyyy-MM-dd'))) cursor.setDate(cursor.getDate() - 1);
     while (days.has(format(cursor, 'yyyy-MM-dd'))) {
       count += 1;
@@ -85,7 +85,7 @@ function Notes() {
     const d = new Date(iso + 'T12:00:00');
     const base = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAY_LABELS[d.getDay()]})`;
     if (iso === todayIso) return `오늘 · ${base}`;
-    const yesterday = new Date();
+    const yesterday = logicalNow();
     yesterday.setDate(yesterday.getDate() - 1);
     if (iso === format(yesterday, 'yyyy-MM-dd')) return `어제 · ${base}`;
     return base;

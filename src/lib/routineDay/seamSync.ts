@@ -19,6 +19,8 @@ export interface SeamData {
   dayStart?: number;
   /** 이 기기에서 바꾼 시각(ms). 열쇠: 항목 열쇠 · `날짜|항목 열쇠` · `dayStart`. 없으면 시각을 모르는 예전 값. */
   at?: Record<string, number>;
+  /** 할 일의 시간대를 이 기기가 처음 본 때(ms). 두 달 지난 것을 정리하는 데만 쓴다. */
+  seen?: Record<string, number>;
   /** 서버에 있다고 확인한 값. 기기 값이 이것과 같으면 올릴 것이 없다. */
   synced?: { slots: Record<string, Period>; moves: Record<string, Period>; dayStart?: number };
   /** 서버가 이 값들을 받을 수 있음을 확인했다(DB 변경이 적용됨). */
@@ -79,6 +81,26 @@ export function outgoing(data: SeamData, since: string): Outgoing {
   return { p_slots: p_slots.slice(0, 500), p_moves: p_moves.slice(0, 500), p_day_start, p_since: since };
 }
 
+const TODO_SLOT_DAYS = 60;
+
+/**
+ * 오래된 할 일의 시간대를 기기에서 정리한다. 할 일은 날짜가 하루뿐이라 두 달 지난 것의 시간대는 쓰이지 않는다.
+ * 이 기기가 그 값을 처음 본 때(`seen`)부터 센다. 바꾼 시각(`at`)과는 따로 둔다(`at`을 채우면 시각을 모르는
+ * 예전 값이 서버의 더 새로운 값을 덮을 수 있다). 지운 값은 `synced`에서도 뺀다.
+ */
+export function dropOldTodoSlots(data: SeamData, now: number): SeamData {
+  const todoKeys = Object.keys(data.slots).filter(key => key.startsWith('todo:'));
+  if (!todoKeys.length && !data.seen) return data;
+  const seen: Record<string, number> = {}, slots = { ...data.slots }, at = { ...(data.at ?? {}) };
+  const syncedSlots = { ...(data.synced?.slots ?? {}) };
+  for (const key of todoKeys) {
+    const first = Math.max(data.seen?.[key] ?? 0, data.at?.[key] ?? 0) || now;
+    if (now - first > TODO_SLOT_DAYS * 86_400_000) { delete slots[key]; delete at[key]; delete syncedSlots[key]; }
+    else seen[key] = first;
+  }
+  return { ...data, slots, seen, ...(data.at ? { at } : {}), ...(data.synced ? { synced: { ...data.synced, slots: syncedSlots } } : {}) };
+}
+
 export function hasOutgoing(out: Outgoing) {
   return out.p_slots.length > 0 || out.p_moves.length > 0 || out.p_day_start !== null;
 }
@@ -87,28 +109,28 @@ export function hasOutgoing(out: Outgoing) {
  * 서버 응답을 기기 값에 합친다.
  *  - 보내는 사이 기기에서 또 바꾼 값(`before`와 다름)은 그대로 두고 다음에 다시 올린다.
  *  - 그 밖에는 서버 값을 따른다(다른 기기에서 더 늦게 바꾼 값 포함).
- *  - 전에 서버에 있었는데 이제 없는 값은 지운다. 한 번도 올라가지 못한 값은 남긴다.
+ *  - 서버에 없는 값은 기기에서 지우지 않는다. 서버 값과 달라졌으므로 다음에 다시 올라간다.
+ *    (DB를 되돌렸다가 다시 적용하거나 서버 표가 비워져도 기기의 값이 사라지지 않게 한다.
+ *    오래된 할 일의 시간대는 서버 응답이 아니라 `dropOldTodoSlots`가 기기에서 따로 정리한다.)
  */
 export function mergeServer(before: SeamData, current: SeamData, server: ServerState, since: string): SeamData {
-  const known = before.synced ?? { slots: {}, moves: {} };
   const serverSlots: Record<string, Period> = {};
   for (const s of server.slots ?? []) if (isPeriod(s.slot)) serverSlots[`${s.kind}:${s.id}`] = s.slot;
   const serverMoves: Record<string, Period> = {};
   for (const m of server.moves ?? []) if (isPeriod(m.slot) && m.day) serverMoves[moveKey(m.day, `${m.kind}:${m.id}`)] = m.slot;
 
-  const pick = (local: Record<string, Period>, sent: Record<string, Period>, remote: Record<string, Period>, was: Record<string, Period>, inScope: (key: string) => boolean) => {
+  const pick = (local: Record<string, Period>, sent: Record<string, Period>, remote: Record<string, Period>, inScope: (key: string) => boolean) => {
     const next: Record<string, Period> = {};
     for (const key of new Set([...Object.keys(local), ...Object.keys(remote)])) {
-      if (local[key] !== sent[key] || !inScope(key)) { if (local[key]) next[key] = local[key]; }
-      else if (remote[key]) next[key] = remote[key];
-      else if (local[key] && !(key in was)) next[key] = local[key];
+      const value = local[key] === sent[key] && inScope(key) && remote[key] ? remote[key] : local[key];
+      if (value) next[key] = value;
     }
     return next;
   };
 
-  const slots = pick(current.slots, before.slots, serverSlots, known.slots, () => true);
+  const slots = pick(current.slots, before.slots, serverSlots, () => true);
   // 서버는 since 이후의 옮김만 돌려준다. 그보다 오래된 기기 값은 건드리지 않는다.
-  const flat = pick(flatMoves(current.moves), flatMoves(before.moves), serverMoves, known.moves, key => key.slice(0, 10) >= since);
+  const flat = pick(flatMoves(current.moves), flatMoves(before.moves), serverMoves, key => key.slice(0, 10) >= since);
   const moves: SeamData['moves'] = {};
   for (const [full, slot] of Object.entries(flat)) {
     const day = full.slice(0, 10), key = full.slice(11);
@@ -119,7 +141,7 @@ export function mergeServer(before: SeamData, current: SeamData, server: ServerS
   const dayStart = current.dayStart !== before.dayStart ? current.dayStart : serverDay ?? current.dayStart;
 
   const next: SeamData = {
-    v: 1, slots, moves, faithAlt: current.faithAlt, at: current.at, server: true,
+    v: 1, slots, moves, faithAlt: current.faithAlt, at: current.at, seen: current.seen, server: true,
     synced: { slots: serverSlots, moves: serverMoves, ...(serverDay !== undefined ? { dayStart: serverDay } : {}) },
   };
   if (dayStart !== undefined) next.dayStart = dayStart;

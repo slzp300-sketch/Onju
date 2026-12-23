@@ -93,10 +93,13 @@ function bundleState(states: CheckState[]): CheckState {
   return 'alt';
 }
 
-/** 할 일의 기본 시간대: 그날 만든 할 일이면 만든 시각의 시간대, 아니면 아침. */
+/**
+ * 할 일의 기본 시간대: 그날 만든 할 일이면 만든 시각의 시간대, 아니면 아침.
+ * '그날'은 하루가 바뀌는 시각을 따른다(3시에 바뀌면 새벽 1시에 만든 할 일은 전날 밤의 것).
+ */
 function todoDefault(todo: Todo, dayStartHour: number): Period {
   const created = new Date(todo.createdAt);
-  if (Number.isNaN(created.getTime()) || format(created, 'yyyy-MM-dd') !== todo.date) return 'am';
+  if (Number.isNaN(created.getTime()) || format(new Date(created.getTime() - dayStartHour * 3_600_000), 'yyyy-MM-dd') !== todo.date) return 'am';
   return periodAt(minutesOfDay(created), dayStartHour);
 }
 

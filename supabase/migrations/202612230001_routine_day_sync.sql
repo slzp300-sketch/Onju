@@ -90,10 +90,14 @@ begin
       where user_settings.day_start_changed_at is null or excluded.day_start_changed_at>user_settings.day_start_changed_at;
   end if;
 
-  -- 오래된 것 정리: 두 달 지난 '그날만 옮김', 한 달 넘게 서버에 없는 할 일의 시간대.
+  -- 오래된 것 정리: 두 달 지난 '그날만 옮김', 한 달 넘게 서버에 없는 할 일의 시간대, 날짜가 두 달 지난 할 일의 시간대.
   delete from item_day_moves m where m.user_id=uid and m.day<(now() at time zone 'utc')::date-60;
-  delete from item_time_slots s where s.user_id=uid and s.item_kind='todo' and s.created_at<now()-interval '30 days'
-    and not exists(select 1 from todos t where t.id=s.item_id and t.user_id=uid);
+  delete from item_time_slots s where s.user_id=uid and s.item_kind='todo' and (
+    (s.created_at<now()-interval '30 days' and not exists(select 1 from todos t where t.id=s.item_id and t.user_id=uid))
+    or exists(select 1 from todos t where t.id=s.item_id and t.user_id=uid and t.date<(now() at time zone 'utc')::date-60));
+  -- 한 계정이 행을 끝없이 늘리지 못하게 한다(넘으면 이 요청 전체를 되돌린다).
+  if (select count(*) from item_time_slots s where s.user_id=uid)>5000
+    or (select count(*) from item_day_moves m where m.user_id=uid)>5000 then raise exception '저장할 수 있는 시간대 수를 넘었어요'; end if;
 
   return jsonb_build_object(
     'slots',coalesce((select jsonb_agg(jsonb_build_object('kind',s.item_kind,'id',s.item_id,'slot',s.time_slot)) from item_time_slots s where s.user_id=uid),'[]'::jsonb),

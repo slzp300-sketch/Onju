@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hasOutgoing, mergeServer, outgoing, type SeamData } from './seamSync';
+import { dropOldTodoSlots, hasOutgoing, mergeServer, outgoing, type SeamData } from './seamSync';
 import { useRoutineDayLocal, removeOwnerRoutineDay } from './localSeam';
 import { useRoutineStore } from '../../store/routineStore';
 import { getDayStartHour, logicalNow, setDayStartHour, today } from '../../utils/date';
@@ -52,16 +52,40 @@ describe('서버 응답 합치기', () => {
     expect([out.p_slots.length, out.p_moves.length, out.p_day_start?.hour]).toEqual([1, 1, 4]);
   });
 
-  it('서버에서 사라진 값은 지우되, 올라간 적 없는 값·서버가 못 받는 열쇠·돌려받는 기간 밖의 옮김은 남긴다', () => {
+  it('서버에 없는 값은 기기에서 지우지 않고 다시 올린다 (DB를 되돌렸다가 다시 적용하거나 서버 표가 비워진 경우)', () => {
     const before = data({
       slots: { [`todo:${T1}`]: 'ev', 'habit:demo-1': 'night', [`habit:${H1}`]: 'am' },
-      moves: { '2026-11-01': { [`habit:${H1}`]: 'noon' } },
-      synced: { slots: { [`todo:${T1}`]: 'ev' }, moves: {} },
+      moves: { '2026-11-01': { [`habit:${H1}`]: 'noon' }, [DAY]: { [`habit:${H2}`]: 'night' } }, dayStart: 3,
+      synced: { slots: { [`todo:${T1}`]: 'ev', [`habit:${H1}`]: 'am' }, moves: { [`${DAY}|habit:${H2}`]: 'night' }, dayStart: 3 },
+      server: true,
     });
+    // 기기는 이미 올렸다고 기억하므로 보낼 것이 없다.
+    expect(hasOutgoing(outgoing(before, SINCE))).toBe(false);
     const next = mergeServer(before, before, { slots: [], moves: [], dayStart: null }, SINCE);
-    expect(next.slots).toEqual({ 'habit:demo-1': 'night', [`habit:${H1}`]: 'am' });
-    expect(next.moves).toEqual({ '2026-11-01': { [`habit:${H1}`]: 'noon' } });
-    expect(next.dayStart).toBeUndefined();
+    expect(next.slots).toEqual(before.slots);
+    expect(next.moves).toEqual(before.moves);
+    expect(next.dayStart).toBe(3);
+    // 서버가 비어 있음을 알았으니 다음 번에 전부 다시 올린다.
+    const out = outgoing(next, SINCE);
+    expect(out.p_slots.map(s => `${s.kind}:${s.id}`).sort()).toEqual([`habit:${H1}`, `todo:${T1}`]);
+    expect(out.p_moves).toEqual([{ kind: 'habit', id: H2, day: DAY, slot: 'night' }]);
+    expect(out.p_day_start).toEqual({ hour: 3 });
+  });
+
+  it('두 달 지난 할 일의 시간대만 기기에서 정리하고, 예전 값에 바꾼 시각을 지어내지 않는다', () => {
+    const now = Date.parse('2026-12-20T00:00:00Z'), day = 86_400_000;
+    const start = data({
+      slots: { [`todo:${T1}`]: 'ev', [`todo:${H2}`]: 'noon', [`habit:${H1}`]: 'am' },
+      at: { [`todo:${H2}`]: now - 61 * day }, synced: { slots: { [`todo:${H2}`]: 'noon' }, moves: {} },
+    });
+    const first = dropOldTodoSlots(start, now);
+    expect(first.slots).toEqual({ [`todo:${T1}`]: 'ev', [`habit:${H1}`]: 'am' });
+    expect(first.synced?.slots).toEqual({});
+    // 시각을 모르는 예전 값은 지금부터 세고, 서버에는 여전히 '시각 모름'으로 올라간다.
+    expect(first.seen).toEqual({ [`todo:${T1}`]: now });
+    expect(outgoing(first, SINCE).p_slots.find(s => s.id === T1)).toEqual({ kind: 'todo', id: T1, slot: 'ev' });
+    expect(dropOldTodoSlots(first, now + 59 * day).slots[`todo:${T1}`]).toBe('ev');
+    expect(dropOldTodoSlots(first, now + 61 * day).slots).toEqual({ [`habit:${H1}`]: 'am' });
   });
 });
 

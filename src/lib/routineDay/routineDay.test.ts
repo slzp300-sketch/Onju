@@ -136,3 +136,13 @@ describe('해·달 자리 (시안 값)', () => {
     expect(celestialPos('ev', 2).x).toBeCloseTo(0.86);
   });
 });
+
+describe('하루가 바뀌는 시각과 할 일의 기본 시간대', () => {
+  it('3시에 하루가 바뀌면 새벽 1시에 만든 전날 할 일은 아침이 아니라 밤에 들어간다', () => {
+    const late: Todo = { id: 't-late', userId: '', title: '정리', date: '2026-12-17', completed: false, createdAt: new Date(2026, 11, 18, 1, 0).toISOString() };
+    const item = (dayStartHour: number) => buildDayItems(base({ date: '2026-12-17', todos: [late], dayStartHour }))[0];
+    expect(item(3).period).toBe('night');
+    // 0시에 바뀌는 설정에서는 다른 날에 만든 할 일이므로 아침이다.
+    expect(item(0).period).toBe('am');
+  });
+});

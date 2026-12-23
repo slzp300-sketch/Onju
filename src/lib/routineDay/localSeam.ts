@@ -10,18 +10,17 @@
  * 값은 이 기기(localStorage, 계정별)에 먼저 남아 오프라인에서도 바로 보이고, 서버의 `sync_routine_day`로
  * 다른 기기와 맞춘다(계산은 `seamSync.ts`). 서버에 DB 변경(202612230001)이 아직 없으면 요청이 조용히 실패하고
  * 값은 기기에 그대로 남는다. 서버가 준비된 것을 확인한 뒤에만 기기의 '대체'를 수행 기록(`routine_logs.substitute`)
- * 으로 옮기고, 그 뒤의 '대체'는 routineStore가 수행 체크와 같은 길(아웃박스)로 저장한다.
+ * 으로 옮기고(서버의 수행 기록을 이번 실행에서 실제로 불러온 뒤에만), 그 뒤의 '대체'는 routineStore가 수행 체크와 같은 길(아웃박스)로 저장한다.
  * 서버로 올리지 못한 값은 지우지 않으며 계정이 바뀌어도 계정별로 보관한다.
  *
  * 화면 코드는 `useRoutineDayLocal`의 값과 동작만 쓴다.
  */
 import { create } from 'zustand';
 import type { Period } from './periods';
-import { hasOutgoing, mergeServer, outgoing, type SeamData, type ServerState } from './seamSync';
+import { dropOldTodoSlots, hasOutgoing, mergeServer, outgoing, type SeamData, type ServerState } from './seamSync';
 import { supabase, supabaseForSession } from '../supabase';
 import { setDayStartHour } from '../../utils/date';
 import { useRoutineStore } from '../../store/routineStore';
-import { useUIStore } from '../../store/uiStore';
 
 /** 항목 열쇠: `habit:<id>` · `bundle:<id>` · `faith:<id>` · `todo:<id>` */
 type ItemKey = string;
@@ -38,7 +37,7 @@ function prune(data: LocalData, todayIso: string): LocalData {
   const recent = <T,>(rec: Record<string, T>) => Object.fromEntries(Object.entries(rec).filter(([d]) => d >= keep));
   // 바꾼 시각 가운데 지난 '그날만 옮김'의 것(`날짜|항목`)도 함께 정리한다.
   const at = data.at && Object.fromEntries(Object.entries(data.at).filter(([k]) => !/^\d{4}-\d{2}-\d{2}\|/.test(k) || k.slice(0, 10) >= keep));
-  return { ...data, moves: recent(data.moves), faithAlt: recent(data.faithAlt), ...(at ? { at } : {}) };
+  return dropOldTodoSlots({ ...data, moves: recent(data.moves), faithAlt: recent(data.faithAlt), ...(at ? { at } : {}) }, Date.now());
 }
 
 /** 서버에서 돌려받을 '그날만 옮김'의 시작 날짜 (기기에 두는 기간과 같다) */
@@ -60,6 +59,7 @@ function read(owner: string): LocalData {
       ...(Number.isInteger(ds) && ds! >= 0 && ds! <= 6 ? { dayStart: ds } : {}),
       // 아래 셋은 서버와 맞추는 데 쓴다. 없으면(DB가 생기기 전에 저장한 값) 전부 '아직 안 올린 예전 값'으로 본다.
       ...(parsed.at && typeof parsed.at === 'object' ? { at: parsed.at } : {}),
+      ...(parsed.seen && typeof parsed.seen === 'object' ? { seen: parsed.seen } : {}),
       ...(parsed.synced && typeof parsed.synced === 'object' ? { synced: { ...parsed.synced, slots: parsed.synced.slots ?? {}, moves: parsed.synced.moves ?? {} } } : {}),
       ...(parsed.server === true ? { server: true as const } : {}),
     };
@@ -95,6 +95,17 @@ const SYNC_DELAY = 1500;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let running: Promise<void> | null = null;
 let again = false;
+/** 이번 실행에서 서버의 수행 기록을 실제로 불러온 계정. 그 뒤에만 기기의 '대체'를 수행 기록으로 옮긴다. */
+let logsLoadedFor = '';
+
+/**
+ * 서버의 수행 기록(routine_logs)을 불러와 스토어에 넣은 직후 hydrate가 부른다.
+ * 불러오기가 건너뛰어지거나 실패한 때에는 부르지 않으므로, 기기에 남은 옛 기록만 보고 다른 기기의 완료·쉼을 덮지 않는다.
+ */
+export function markRoutineLogsLoaded(owner: string) {
+  logsLoadedFor = owner;
+  void useRoutineDayLocal.getState().sync();
+}
 
 export const useRoutineDayLocal = create<RoutineDayLocalState>((set, get) => {
   const commit = (next: LocalData, push = true) => {
@@ -109,7 +120,7 @@ export const useRoutineDayLocal = create<RoutineDayLocalState>((set, get) => {
   /** 서버가 준비된 뒤, 기기에만 있던 '대체'를 수행 기록으로 옮긴다. 옮기지 못한 것은 기기에 남긴다. */
   const handOffFaithAlt = () => {
     const d = get().data;
-    if (!d.server || !Object.keys(d.faithAlt).length || !useUIStore.getState().dataHydrated) return;
+    if (!d.server || !Object.keys(d.faithAlt).length || !get().owner || logsLoadedFor !== get().owner) return;
     const routines = useRoutineStore.getState();
     const known = new Set(routines.faithRoutines.map(r => r.id));
     const left: LocalData['faithAlt'] = {};
@@ -138,7 +149,13 @@ export const useRoutineDayLocal = create<RoutineDayLocalState>((set, get) => {
     // 보내는 도중 계정이 바뀌어도 이 요청은 시작한 계정의 세션으로만 간다.
     const { data: result, error } = await supabaseForSession(auth.session.access_token).rpc('sync_routine_day', outgoing(before, since));
     // 실패(오프라인, 서버에 DB 변경이 아직 없음 등)하면 기기 값을 그대로 두고 다음 기회에 다시 한다.
-    if (error || !result || typeof result !== 'object' || get().owner !== owner) return;
+    if (error) {
+      // 서버에 함수가 없다(DB 변경 전이거나 되돌림). '대체'를 다시 기기에만 두도록 준비 표시를 내린다.
+      const missing = error.code === 'PGRST202' || error.code === '42883';
+      if (missing && get().owner === owner && get().data.server) commit({ ...get().data, server: undefined }, false);
+      return;
+    }
+    if (!result || typeof result !== 'object' || get().owner !== owner) return;
     const { data: after } = await supabase.auth.getSession();
     if (after.session?.user.id !== owner || get().owner !== owner) return;
     const next = mergeServer(before, get().data, result as ServerState, since);
@@ -157,6 +174,7 @@ export const useRoutineDayLocal = create<RoutineDayLocalState>((set, get) => {
       if (get().owner === owner) return;
       clearTimeout(timer);
       const data = owner ? prune(read(owner), todayIso) : empty();
+      if (logsLoadedFor !== owner) logsLoadedFor = '';
       set({ owner, data, saveFailed: false });
       setDayStartHour(data.dayStart ?? 0);
       if (owner) void get().sync();
@@ -216,6 +234,4 @@ if (typeof window !== 'undefined') {
   const resync = () => { void useRoutineDayLocal.getState().sync(); };
   window.addEventListener('online', resync);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resync(); });
-  // 서버 데이터를 다 불러온 뒤에 한 번 더 맞춘다(기기의 '대체'를 수행 기록으로 옮길 수 있게).
-  useUIStore.subscribe((state, previous) => { if (state.dataHydrated && !previous.dataHydrated) resync(); });
 }

@@ -15,7 +15,7 @@ import { useCheerStore } from '../../store/cheerStore';
 import * as repos from '../../data/repos';
 import { listMyGroups, listMyCheers } from '../../data/groupRepos';
 import { toast } from '../../store/toastStore';
-import { useRoutineDayLocal } from '../routineDay/localSeam';
+import { useRoutineDayLocal, markRoutineLogsLoaded } from '../routineDay/localSeam';
 import { today } from '../../utils/date';
 import { flush, pendingCount, pendingGoalIds, pendingPracticeIds, pendingPlanIds, pendingRecordIds } from './outbox';
 
@@ -140,6 +140,8 @@ async function performHydration(userId: string, version: number): Promise<void> 
           return local && (protectedRecords.has(`memo:${l.routineId}:${l.date}`)||protectedRecords.has(`memo:legacy-id:${l.id}`))?{...l,memo:local.memo,memoRevision:local.memoRevision}:l;
         }),...useRoutineStore.getState().logs.filter(l=>(protectedRecords.has(`memo:${l.routineId}:${l.date}`)||protectedRecords.has(`memo:legacy-id:${l.id}`)) && !routineLogs.some(i=>i.routineId===l.routineId && i.date===l.date)) ],
       });
+      // 서버의 수행 기록이 실제로 들어온 뒤에만 기기의 신앙 루틴 '대체'를 수행 기록으로 옮기게 한다.
+      markRoutineLogsLoaded(userId);
     }
 
     const habits = ok<Awaited<ReturnType<typeof repos.listHabits>>>(2);

@@ -16,6 +16,7 @@ import reviewSteps from '../../supabase/migrations/202610280001_review_submissio
 import plans from '../../supabase/migrations/202610280002_plan_conflicts.sql?raw';
 import records from '../../supabase/migrations/202610280003_record_conflicts.sql?raw';
 import routineDay from '../../supabase/migrations/202612230001_routine_day_sync.sql?raw';
+import rollback from '../../supabase/rollbacks/202612230001_routine_day_sync.down.sql?raw';
 
 const db = new PGlite();
 const a='11111111-1111-4111-8111-111111111111', b='22222222-2222-4222-8222-222222222222';
@@ -114,12 +115,23 @@ test('잘못된 요청·다른 계정·익명·직접 쓰기를 막는다',async
   expect((await db.query('select count(*)::int as n from item_time_slots')).rows).toEqual([{n:0}]);
 });
 
-test('오래된 그날만 옮김과 없는 할 일의 시간대를 정리하되 아직 올라오지 않은 새 할 일은 남긴다',async()=>{
-  await sync(a,[{kind:'todo',id:t1,slot:'ev'},{kind:'todo',id:h1,slot:'ev'},{kind:'habit',id:r0,slot:'ev'}],[{kind:'habit',id:h1,day:'2020-01-01',slot:'ev'}]);
-  await db.query("update item_time_slots set created_at=now()-interval '40 days' where item_id in ($1,$2)",[t1,r0]);
+test('오래된 그날만 옮김과 없는 할 일·두 달 지난 할 일의 시간대를 정리하되 아직 올라오지 않은 새 할 일은 남긴다',async()=>{
+  await db.query("insert into todos(id,user_id,title,date) values($1,$2,'지난 할 일',current_date-90),($3,$2,'오늘 할 일',current_date)",[r1,a,r2]);
+  await sync(a,[{kind:'todo',id:t1,slot:'ev'},{kind:'todo',id:h1,slot:'ev'},{kind:'habit',id:r0,slot:'ev'},{kind:'todo',id:r1,slot:'ev'},{kind:'todo',id:r2,slot:'ev'}],[{kind:'habit',id:h1,day:'2020-01-01',slot:'ev'}]);
+  await db.query("update item_time_slots set created_at=now()-interval '40 days' where item_id in ($1,$2,$3)",[t1,r0,r2]);
   const result=await sync(a,[],[],null,'2000-01-01');
   expect(result.moves).toEqual([]);
-  expect(result.slots.map(s=>s.id).sort()).toEqual([h1,r0].sort());
+  expect(result.slots.map(s=>s.id).sort()).toEqual([h1,r0,r2].sort());
+});
+
+test('한 계정이 행을 끝없이 늘리지 못하고, 넘친 요청은 통째로 되돌려진다',async()=>{
+  await db.query("insert into item_time_slots(user_id,item_kind,item_id,time_slot) select $1,'habit',gen_random_uuid(),'am' from generate_series(1,5000)",[a]);
+  await expect(sync(a,[{kind:'habit',id:h1,slot:'ev'}],[],{hour:4,at:'2026-12-20T01:00:00Z'})).rejects.toThrow('시간대 수를 넘었어요');
+  expect((await db.query('select count(*)::int as n from item_time_slots where user_id=$1',[a])).rows).toEqual([{n:5000}]);
+  expect((await db.query('select day_start_hour from user_settings where user_id=$1',[a])).rows).toEqual([]);
+  // 이미 있는 값을 바꾸는 것은 된다.
+  const existing=(await db.query<{item_id:string}>('select item_id from item_time_slots limit 1')).rows[0].item_id;
+  expect((await sync(a,[{kind:'habit',id:existing,slot:'night',at:new Date().toISOString()}])).slots).toHaveLength(5000);
 });
 
 test('신앙 루틴 대체는 한 것으로 저장되고 예전 앱의 체크는 대체를 푼다',async()=>{
@@ -139,4 +151,18 @@ test('대체한 날에 메모를 저장해도 대체 표시는 그대로다',asy
   await check(r0,{completed:true,skipped:false,substitute:true});
   const memo=(await asUser(a,'select save_record($1,$2,$3,$4,$5,$6) as result',[r1,'memo',`${faith}:${day}`,r0,'edit',JSON.stringify({memo:'짧게 기도함'})]))[0].result;
   expect(memo).toMatchObject({status:'saved',current:{memo:'짧게 기도함',completed:true,substitute:true}});
+});
+
+test('되돌리는 SQL을 실행하면 예전 수행 체크가 그대로 저장되고, 다시 적용할 수 있다',async()=>{
+  await check(r0,{completed:true,skipped:false,substitute:true});
+  await sync(a,[{kind:'habit',id:h1,slot:'ev'}],[],{hour:3});
+  await db.exec(rollback);
+  expect((await db.query("select count(*)::int as n from information_schema.columns where table_schema='public' and table_name in ('routine_logs','user_settings') and column_name in ('substitute','day_start_hour','day_start_changed_at')")).rows).toEqual([{n:0}]);
+  // 대체한 날은 완료로 남고, 새 앱이 substitute 를 보내도 예전 함수는 무시한다.
+  expect((await db.query('select completed from routine_logs where routine_id=$1 and date=$2',[faith,day])).rows).toEqual([{completed:true}]);
+  expect(await check(r1,{completed:true,skipped:false,substitute:true})).toMatchObject({status:'saved',current:{completed:true}});
+  await expect(sync(a)).rejects.toThrow();
+  await db.exec(routineDay);
+  expect(await sync(a)).toEqual({slots:[],moves:[],dayStart:null});
+  expect(await check(r2,{completed:true,skipped:false,substitute:true})).toMatchObject({status:'saved',current:{substitute:true}});
 });
