@@ -14,6 +14,7 @@ import { missedItems, periodCount, type DayItem } from '../lib/routineDay/dayIte
 import {
   DAY_START_CHOICES, celestialPos, PERIODS, PERIOD_LABEL, fixedSky, formatClock, isDarkSky, liveSky, mixRgb, periodFraction, periodIndex, rgb,
 } from '../lib/routineDay/periods';
+import { ridgeColors } from '../lib/routineDay/scenery';
 import { createWheelPager } from '../lib/routineDay/wheelPager';
 import { toast } from '../store/toastStore';
 import '../components/routineDay/routineDay.css';
@@ -158,12 +159,13 @@ export default function RoutineDay() {
       const night = k === 'night' || live.sun.opacity === 0;
       return {
         top: rgb(live.top), bottom: rgb(live.bottom), dark: isDarkSky(live.top), stars: live.stars,
+        ridges: ridgeColors(k, live.bottom, isDarkSky(live.top)),
         sun: night ? undefined : { ...live.sun, ...at },
         moon: night ? { ...at, opacity: 1 } : undefined,
       };
     }
     const f = fixedSky(k);
-    return { top: rgb(f.top), bottom: rgb(f.bottom), dark: isDarkSky(f.top), stars: k === 'night' ? 1 : 0 };
+    return { top: rgb(f.top), bottom: rgb(f.bottom), dark: isDarkSky(f.top), stars: k === 'night' ? 1 : 0, ridges: ridgeColors(k, f.bottom, isDarkSky(f.top)) };
   });
   const tops = PERIODS.map((k, i) => (i === curIdx ? live.top : fixedSky(k).top));
   const lo = Math.max(0, Math.min(3, Math.floor(scrollPos)));

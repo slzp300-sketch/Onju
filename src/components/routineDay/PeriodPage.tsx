@@ -1,6 +1,8 @@
 import type { CSSProperties, JSX } from 'react';
 import type { DayItem } from '../../lib/routineDay/dayItems';
 import { PERIOD_LABEL, type Period } from '../../lib/routineDay/periods';
+import type { RidgeColor } from '../../lib/routineDay/scenery';
+import { Hills, Moon, Sun, Trail } from './Scenery';
 import pebIdle from '../../assets/pebble/idle.webp';
 import pebSleepy from '../../assets/pebble/sleepy.webp';
 import pebHop from '../../assets/pebble/hop.webp';
@@ -30,6 +32,7 @@ export interface PageSky {
   bottom: string;
   dark: boolean;
   stars: number;
+  ridges: RidgeColor[];
   sun?: { x: number; y: number; opacity: number; color: string };
   moon?: { x: number; y: number; opacity: number };
 }
@@ -83,13 +86,13 @@ function Column({ kind, items, missed, justChecked, onToggle }: { kind: 'routine
   );
 }
 
-function Track({ period, when, fraction, reaction, onBuddy }: Pick<Props, 'period' | 'when' | 'fraction' | 'reaction' | 'onBuddy'>) {
+function Track({ period, when, fraction, dark, reaction, onBuddy }: Pick<Props, 'period' | 'when' | 'fraction' | 'reaction' | 'onBuddy'> & { dark: boolean }) {
   const fill = when === 'past' ? 1 : when === 'now' ? fraction : 0;
   const base = period === 'night' ? pebSleepy : pebIdle;
   const face = reaction ? (reaction.kind === 'joy' ? pebProud : pebHop) : base;
   return (
     <div className="rd-mid">
-      <i className="rd-trk" aria-hidden="true"><u style={{ height: `${fill * 100}%` }} /></i>
+      <Trail walked={fill} dark={dark} moonAbove={period === 'night'} />
       {when === 'now' && (
         <button type="button" className="rd-buddy" style={{ top: `calc(30px + (100% - 46px) * ${fraction.toFixed(3)})` }}
           onClick={onBuddy} aria-label="온주 돌멩이, 지금 시간 보기">
@@ -109,11 +112,12 @@ export default function PeriodPage({ period, when, fraction, items, sky, justChe
       <i className="rd-stars" aria-hidden="true" />
       {sky.sun && sky.sun.opacity > 0 && (
         <i aria-hidden="true" className="rd-cel is-sun"
-          style={{ left: `${sky.sun.x * 100}%`, top: `${sky.sun.y * 100}%`, opacity: sky.sun.opacity, '--sc': sky.sun.color } as CSSProperties} />
+          style={{ left: `${sky.sun.x * 100}%`, top: `${sky.sun.y * 100}%`, opacity: sky.sun.opacity }}><Sun color={sky.sun.color} /></i>
       )}
       {sky.moon && sky.moon.opacity > 0 && (
-        <i aria-hidden="true" className="rd-cel is-moon" style={{ left: `${sky.moon.x * 100}%`, top: `${sky.moon.y * 100}%`, opacity: sky.moon.opacity }} />
+        <i aria-hidden="true" className="rd-cel is-moon" style={{ left: `${sky.moon.x * 100}%`, top: `max(${sky.moon.y * 100}%, var(--rd-moon-min))`, opacity: sky.moon.opacity }}><Moon /></i>
       )}
+      <Hills colors={sky.ridges} />
       <div className="rd-pgh">
         <span className="rd-pic" aria-hidden="true">{ICON[period]}</span>
         <h2>{PERIOD_LABEL[period]}{when === 'now' && <span className="rd-nowb">지금</span>}</h2>
@@ -121,7 +125,7 @@ export default function PeriodPage({ period, when, fraction, items, sky, justChe
       </div>
       <div className="rd-cols">
         <Column kind="routine" items={items.filter(x => x.kind === 'routine')} missed={when === 'past'} justChecked={justChecked} onToggle={onToggle} />
-        <Track period={period} when={when} fraction={fraction} reaction={reaction} onBuddy={onBuddy} />
+        <Track period={period} when={when} fraction={fraction} dark={sky.dark} reaction={reaction} onBuddy={onBuddy} />
         <Column kind="todo" items={items.filter(x => x.kind === 'todo')} missed={when === 'past'} justChecked={justChecked} onToggle={onToggle} />
       </div>
     </section>

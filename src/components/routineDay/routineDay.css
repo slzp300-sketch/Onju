@@ -73,14 +73,18 @@
 .rd-pages { height: 400%; }
 .rd-page { background: linear-gradient(180deg, var(--rd-top), var(--rd-bottom)); transition: background 1s linear; }
 .rd-stars { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: var(--rd-stars, 0); transition: opacity 1s linear; background-image: radial-gradient(1.5px 1.5px at 12% 22%, #fff 98%, transparent), radial-gradient(1.2px 1.2px at 30% 46%, #DCEBB4 98%, transparent), radial-gradient(1.5px 1.5px at 58% 16%, #fff 98%, transparent), radial-gradient(1.2px 1.2px at 80% 38%, #fff 98%, transparent), radial-gradient(1.5px 1.5px at 90% 72%, #DCEBB4 98%, transparent), radial-gradient(1.2px 1.2px at 18% 80%, #fff 98%, transparent), radial-gradient(1.2px 1.2px at 46% 90%, #fff 98%, transparent), radial-gradient(1.5px 1.5px at 68% 60%, #fff 98%, transparent); }
-.rd-page { position: relative; height: 25%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; padding: 8px 16px var(--rd-dock); display: flex; flex-direction: column; }
-.rd-page > *:not(.rd-cel):not(.rd-stars) { position: relative; z-index: 1; }
+/* clip: 카드에 초점이 갈 때 칸 안쪽이 따로 밀려 올라가지 않게 (hidden은 옛 브라우저용) */
+.rd-page { position: relative; height: 25%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; overflow: clip; padding: 8px 16px var(--rd-dock); display: flex; flex-direction: column; }
+.rd-page > *:not(.rd-cel):not(.rd-stars):not(.rd-land) { position: relative; z-index: 1; }
 
-/* 해·달: 지금 시간대 칸에만, 칸 안 위치 = 실제 시각 */
-.rd-cel { position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; transform: translate(-50%, -50%); transition: left 1s linear, top 1s linear, opacity 1s linear; animation: rd-cel-in 0.8s var(--rd-ease) both; }
-.rd-cel.is-sun { width: 74px; height: 74px; background: radial-gradient(circle, var(--sc, #FFD34D) 58%, rgba(255, 255, 255, 0) 60%); box-shadow: 0 0 50px 22px color-mix(in srgb, var(--sc, #FFD34D) 35%, transparent); }
+/* 해·달: 지금 시간대 칸에만, 칸 안 위치 = 실제 시각. 언덕(.rd-land)이 앞을 가려 능선 뒤로 뜨고 진다.
+   달은 "루틴·할 일" 글자 줄 아래로만 지나가게 맨 위 자리를 막아 둔다. */
+.rd-cel { --rd-moon-min: 130px; position: absolute; z-index: 0; width: 0; height: 0; pointer-events: none; transition: left 1s linear, top 1s linear, opacity 1s linear; animation: rd-cel-in 0.8s var(--rd-ease) both; }
+.rd-cel svg { position: absolute; left: 0; top: 0; max-width: none; transform: translate(-50%, -50%); }
 .rd.is-dark .rd-dt { color: #D9D6CF; }
-.rd-cel.is-moon { width: 44px; height: 44px; box-shadow: inset -13px 7px 0 0 #F4F1E6; filter: drop-shadow(0 0 10px rgba(244, 241, 230, 0.45)); }
+.rd-cel.is-moon svg { width: 184px; height: 184px; }
+.rd-land { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.rd-land stop { transition: stop-color 1s linear; }
 
 /* 칸 머리 */
 .rd-pgh { display: flex; align-items: center; gap: 10px; }
@@ -132,9 +136,13 @@
 
 /* 가운데 길과 돌멩이 */
 .rd-mid { position: relative; display: flex; justify-content: center; padding: 30px 0 16px; }
-.rd-trk { position: relative; width: 16px; height: 100%; border-radius: 8px; background: #EEECE7; box-shadow: inset 0 0 0 1.5px rgba(120, 116, 108, 0.18); overflow: hidden; }
-.rd-trk::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: repeating-linear-gradient(rgba(120, 116, 108, 0.35) 0 5px, transparent 5px 12px); }
-.rd-trk u { position: absolute; left: 0; right: 0; top: 0; z-index: 1; background-color: #E4E1DA; background-image: radial-gradient(circle 2.4px at 30% 30%, #9DCB3E 98%, transparent), radial-gradient(circle 2.4px at 70% 78%, #9DCB3E 98%, transparent); background-size: 16px 18px; transition: height 1.6s cubic-bezier(0.45, 0.05, 0.35, 1); }
+.rd-trk { position: relative; width: 44px; height: 100%; }
+.rd-trk svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* 밤에는 달이 길 끝 바로 위를 지나므로, 길이 달 아래에서부터 서서히 보이게 가린다.
+   (아래로 늘린 --rd-tail은 메뉴 뒤로 이어지는 길이 가림막에 잘리지 않게 하는 자리) */
+.rd-trk.is-under-moon { --rd-tail: calc(var(--rd-dock) + 16px); box-sizing: content-box; padding-bottom: var(--rd-tail); margin-bottom: calc(-1 * var(--rd-tail)); -webkit-mask-image: linear-gradient(transparent 56px, #000 112px); mask-image: linear-gradient(transparent 56px, #000 112px); }
+.rd-trk.is-under-moon > svg, .rd-trk.is-under-moon > u { height: calc(100% - var(--rd-tail)); bottom: auto; }
+.rd-trk u { position: absolute; inset: 0; transition: clip-path 1.6s cubic-bezier(0.45, 0.05, 0.35, 1); }
 .rd-buddy { position: absolute; left: 50%; width: 56px; height: 46px; margin-left: -28px; transform: translateY(-75%); transition: top 1.6s cubic-bezier(0.45, 0.05, 0.35, 1); z-index: 3; display: block; }
 .rd-bb { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; animation: rd-breathe 3.2s ease-in-out infinite; }
 .rd-bb img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(45, 44, 41, 0.18)); }

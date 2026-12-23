@@ -52,7 +52,7 @@ export function periodFraction(period: Period, minutes: number, dayStartHour = 0
   return Math.max(0, Math.min(1, (n - a) / (b - a)));
 }
 
-type Rgb = [number, number, number];
+export type Rgb = [number, number, number];
 const hex = (c: string): Rgb => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) as Rgb;
 const mix = (A: Rgb, B: Rgb, t: number): Rgb => A.map((v, i) => Math.round(v + (B[i] - v) * t)) as Rgb;
 export const rgb = (c: Rgb) => `rgb(${c.join(',')})`;
