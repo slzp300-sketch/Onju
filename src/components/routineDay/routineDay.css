@@ -1,5 +1,5 @@
 /* 새 루틴 화면 (움직이는 시안 v21 값). 이름은 모두 rd- 로 시작해 다른 화면과 섞이지 않는다.
-   밤에도 카드·버튼은 낮과 같고 배경만 바뀐다. 체크 색: 완료 녹색 · 대체 노란색 · 쉼 빨간색. */
+   배경은 네 시간대 모두 흰색이다. 체크 색: 완료 녹색 · 대체 노란색 · 쉼 빨간색. */
 
 .rd {
   --rd-ink: #2D2C29;
@@ -13,12 +13,11 @@
   flex-direction: column;
   /* 실제 높이는 화면이 남은 자리를 재서 --rd-h로 준다 (위에 띠가 생겨도 넘치지 않게) */
   height: var(--rd-h, calc(100dvh - var(--app-safe-top)));
-  /* 아래 메뉴 자리까지 배경이 이어지게 */
+  /* 아래 메뉴 자리까지 흰 배경이 이어지게 */
   margin-bottom: calc(-5.5rem - var(--app-safe-bottom));
   overflow: hidden;
-  background: var(--rd-head, #E8ECF4);
+  background: #fff;
   color: var(--rd-ink);
-  transition: color 0.45s;
   font-variant-numeric: tabular-nums;
 }
 
@@ -29,20 +28,13 @@
 .rd-day-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 14px 20px 10px; }
 .rd-day-chips button { height: 44px; border-radius: 999px; background: #F1F0EC; font-size: 14px; font-weight: 700; color: var(--rd-ink, #2D2C29); }
 .rd-day-chips button.is-on { background: #2D2C29; color: #fff; }
-.rd.is-dark .rd-head h1 { color: #fff; }
-.rd.is-dark .rd-dt { color: #D9D6CF; }
 .rd-head-r { display: flex; align-items: center; gap: 8px; }
 .rd-stk { display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 13px; border-radius: 999px; background: #F1F0EC; color: var(--rd-ink); font-weight: 600; font-size: 13.5px; }
 .rd-plus { width: 44px; height: 44px; border-radius: 999px; background: var(--rd-ink); color: #fff; display: grid; place-items: center; transition: transform 0.15s; }
 .rd-plus:active { transform: scale(0.92); }
-.rd.is-dark .rd-plus { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.4); }
 
 /* ── 시간대 고르기 ── */
 .rd-tabs { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 16px; padding: 4px; border-radius: 999px; background: var(--rd-well); flex: none; }
-.rd.is-dark .rd-tabs { background: rgba(255, 255, 255, 0.86); }
-/* 어두운 배경: 시안처럼 고른 칸을 흰 바탕·먹색 글자로 */
-.rd.is-dark .rd-knob { background: #fff; box-shadow: 0 2px 8px rgba(40, 38, 34, 0.18); }
-.rd.is-dark .rd-tabs button.is-on { color: var(--rd-ink); }
 .rd-knob { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 999px; background: var(--rd-ink); box-shadow: 0 1px 2px rgba(45, 44, 41, 0.1); transition: transform 0.36s var(--rd-ease); }
 .rd-tabs button { position: relative; height: 40px; font-size: 13.5px; font-weight: 600; color: var(--rd-mut); transition: color 0.3s; }
 .rd-tabs button.is-on { color: #fff; }
@@ -66,29 +58,23 @@
 .rd-mc svg { width: 15px; height: 15px; }
 .rd-warn { margin: 8px 16px 0; padding: 8px 12px; border-radius: 12px; background: #FBD5D0; color: #9B2C22; font-size: 13px; font-weight: 600; }
 
-/* ── 네 칸 (흰 바탕 + 시간대별 옅은 파스텔) ── */
+/* ── 네 칸 ── */
 .rd-snapw { flex: 1; position: relative; min-height: 0; margin-top: 4px; }
 .rd-snap { position: absolute; inset: 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
 .rd-snap::-webkit-scrollbar { display: none; }
 .rd-pages { height: 400%; }
-.rd-page { background: linear-gradient(180deg, var(--rd-top), var(--rd-bottom)); transition: background 1s linear; }
 /* clip: 카드에 초점이 갈 때 칸 안쪽이 따로 밀려 올라가지 않게 (hidden은 옛 브라우저용) */
 .rd-page { position: relative; height: 25%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; overflow: clip; padding: 8px 16px var(--rd-dock); display: flex; flex-direction: column; }
 
-.rd.is-dark .rd-dt { color: #D9D6CF; }
 
 /* 칸 머리 */
 .rd-pgh { display: flex; align-items: center; gap: 10px; }
-.rd-pic { width: 46px; height: 46px; border-radius: 14px; background: rgba(255, 255, 255, 0.7); display: grid; place-items: center; flex: none; color: var(--rd-mut); }
+.rd-pic { width: 46px; height: 46px; border-radius: 14px; background: var(--rd-well); display: grid; place-items: center; flex: none; color: var(--rd-mut); }
 .rd-pic svg { width: 30px; height: 30px; }
 .rd-pgh h2 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.1; display: flex; align-items: center; }
 .rd-nowb { font-size: 12px; font-weight: 800; background: #9DCB3E; color: var(--rd-ink); padding: 3px 8px; border-radius: 999px; margin-left: 6px; letter-spacing: 0; animation: rd-pulse 2.2s infinite; }
-.rd-cnt { margin-left: auto; font-size: 15px; font-weight: 800; background: rgba(255, 255, 255, 0.7); padding: 6px 10px; border-radius: 10px; }
+.rd-cnt { margin-left: auto; font-size: 15px; font-weight: 800; background: var(--rd-well); padding: 6px 10px; border-radius: 10px; }
 .rd-cnt.is-all { background: #9DCB3E; color: var(--rd-ink); }
-.rd-page.is-dark .rd-pgh h2, .rd-page.is-dark .rd-col h3, .rd-page.is-dark .rd-empty { color: #F1F0EC; }
-.rd-page.is-dark .rd-pic, .rd-page.is-dark .rd-cnt { background: rgba(255, 255, 255, 0.92); }
-.rd-page.is-dark .rd-cnt.is-all { background: #9DCB3E; }
-.rd-page[data-p=ev]:not(.is-dark) .rd-col h3, .rd-page[data-p=ev]:not(.is-dark) .rd-empty { color: #5A4A48; }
 
 /* 두 줄: 왼쪽 루틴 · 가운데 길 · 오른쪽 할 일 */
 .rd-cols { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); gap: 4px; margin-top: 14px; flex: 1; min-height: 0; }

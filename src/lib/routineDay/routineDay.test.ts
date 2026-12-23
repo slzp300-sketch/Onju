@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PERIODS, fixedSky, isDarkSky, liveSky, periodAt, periodFraction } from './periods';
+import { periodAt, periodFraction } from './periods';
 import { buildDayItems, guessPeriod, missedItems, periodCount, type DayInput } from './dayItems';
 import type { DailyRoutine, Habit, PersonalRoutine, Todo } from '../../types';
 
@@ -41,30 +41,6 @@ describe('시간대 계산', () => {
     expect(periodFraction('am', 2 * 60)).toBe(0);
     expect(periodFraction('night', 21 * 60)).toBe(0);
     expect(periodFraction('night', 22 * 60 + 30)).toBeCloseTo(0.5);
-  });
-
-  it('실제 시각의 배경은 바퀴처럼 이어진다: 자정 앞뒤 색이 같고, 한낮·한밤에는 그 시간대 고정 색이다', () => {
-    const a = liveSky(1439).top, b = liveSky(0).top;
-    expect(Math.max(...a.map((v, i) => Math.abs(v - b[i])))).toBeLessThanOrEqual(2);
-    expect(liveSky(13 * 60)).toEqual(fixedSky('noon'));
-    expect(liveSky(23 * 60)).toEqual(fixedSky('night'));
-  });
-
-  it('1분 사이의 색 변화는 작다 (서서히 변함)', () => {
-    for (let m = 0; m < 1440; m += 1) {
-      const a = liveSky(m).top, b = liveSky(m + 1).top;
-      expect(Math.max(...a.map((v, i) => Math.abs(v - b[i])))).toBeLessThanOrEqual(12);
-    }
-  });
-
-  it('네 시간대 모두 밝은 파스텔에서 흰색으로 옅어지고, 색조는 서로 다르다', () => {
-    const skies = PERIODS.map(fixedSky);
-    for (const sky of skies) {
-      expect(isDarkSky(sky.top)).toBe(false);
-      expect(Math.min(...sky.top)).toBeGreaterThan(200);
-      expect(sky.bottom).toEqual([255, 255, 255]);
-    }
-    expect(new Set(skies.map(s => s.top.join())).size).toBe(4);
   });
 });
 
