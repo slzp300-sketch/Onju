@@ -1,139 +1,45 @@
-import { useState, useEffect } from 'react';
+import { useId, useState } from 'react';
 import { useElapsedTimer } from '../../hooks/useElapsedTimer';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, Zap, PartyPopper } from '../../icons';
-import type { Habit, DailyRoutine } from '../../types';
-import HabitFocusMode from './HabitFocusMode';
+import type { DailyRoutine, Habit } from '../../types';
+import OverlayDialog from '../ui/OverlayDialog';
+import Button from '../ui/Button';
 import FocusMode from './FocusMode';
-
-// Habit 또는 DailyRoutine 모두 처리
-type TwoMinuteTarget = Habit | DailyRoutine;
+import { clock } from '../../utils/duration';
 
 interface TwoMinuteModeProps {
-  habit: TwoMinuteTarget;
+  target: Habit | DailyRoutine;
   onClose: () => void;
+  /** 완료를 기록한다. 저장하지 못했으면 false. */
+  onDone: () => boolean;
 }
 
-function isHabit(t: TwoMinuteTarget): t is Habit {
-  return !('type' in t) || (t as DailyRoutine).type === undefined;
-}
+const TOTAL = 120;
 
-function fmt(s: number) {
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
-  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-}
-
-type Phase = 'trigger' | 'ready' | 'habit';
-const TOTAL = 120; // 2분
-
-export default function TwoMinuteMode({ habit, onClose }: TwoMinuteModeProps) {
-  const [phase, setPhase] = useState<Phase>('trigger');
-  const timer = useElapsedTimer(TOTAL, phase === 'trigger', () => setPhase('ready'));
-  const elapsed = timer.elapsed;
-  const goToReady = () => { timer.stop(); setPhase('ready'); };
-
-  useEffect(() => {
-    if (phase !== 'ready') return;
-    const timer = setTimeout(() => setPhase('habit'), 900);
-    return () => clearTimeout(timer);
-  }, [phase]);
-
-  const remaining = TOTAL - elapsed;
-  const progress = elapsed / TOTAL;
-  const circumference = 2 * Math.PI * 44;
-
-  /* ── 전환: 준비 완료 ── */
-  if (phase === 'ready') {
-    return (
-      <motion.div
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        className="focus-paper fixed inset-0 z-50 flex flex-col items-center justify-center max-w-md mx-auto"
-      >
-        <motion.div
-          initial={{ scale: 0.5, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 350, damping: 22 }}
-          className="flex flex-col items-center gap-4"
-        >
-          <PartyPopper size={48} strokeWidth={1.9} className="text-amber-400" />
-          <p className="text-white text-title3 font-bold">준비 완료!</p>
-          <p className="text-cool-60 text-body2">
-            이제 <span className="text-white font-semibold">{habit.title}</span> 시작해봐요
-          </p>
-        </motion.div>
-      </motion.div>
-    );
-  }
-
-  /* ── 2분 이후: 메인 습관/루틴으로 전환 ── */
-  if (phase === 'habit') {
-    return (
-      <AnimatePresence>
-        {isHabit(habit)
-          ? <HabitFocusMode habit={habit} onClose={onClose} />
-          : <FocusMode routine={habit as DailyRoutine} onClose={onClose} />}
-      </AnimatePresence>
-    );
-  }
-
-  /* ── 2분 트리거 화면 ── */
+/** 2분만 해 보기. 2분이 지나면 여기까지 완료하거나 타이머로 이어서 한다. */
+export default function TwoMinuteMode({ target, onClose, onDone }: TwoMinuteModeProps) {
+  const [phase, setPhase] = useState<'ready' | 'running' | 'over' | 'focus'>('ready');
+  const titleId = useId();
+  const timer = useElapsedTimer(TOTAL, phase === 'running', () => setPhase('over'));
+  if (phase === 'focus') return <FocusMode target={target} onClose={onClose} onDone={onDone} />;
+  const over = phase === 'over';
   return (
-    <motion.div
-      initial={{ opacity: 0, y: '100%' }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: '100%' }}
-      transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-      className="focus-paper fixed inset-0 z-50 flex flex-col items-center justify-center max-w-md mx-auto"
-    >
-      <button onClick={onClose} aria-label="2분 모드 닫기" className="focus-close-button absolute top-6 right-6 text-cool-60 hover:text-white">
-        <X size={24} />
-      </button>
-
-      {/* 배지 */}
-      <div className="flex items-center gap-2 mb-6 px-4 py-2 rounded-full bg-amber-500/20 border border-amber-500/30">
-        <Zap size={14} className="text-amber-400" fill="currentColor" />
-        <span className="text-amber-400 text-caption1 font-bold">2분 트리거</span>
+    <OverlayDialog isOpen onClose={onClose} labelledBy={titleId} closeOnScrim={phase === 'ready'} className="two">
+      <h2 id={titleId}>{over ? '2분 했어요!' : '2분만 해 볼까요?'}</h2>
+      <p>{over ? '여기까지만 해도 충분해요.' : '시작이 제일 어려워요. 딱 2분만 해요.'}</p>
+      <dl>
+        {target.twoMinuteHabit && <><dt>시작 신호</dt><dd>{target.twoMinuteHabit}</dd><dt>그다음</dt></>}
+        <dd>{target.title}</dd>
+      </dl>
+      <p className="two-time" role="timer" aria-label={`남은 시간 ${clock(TOTAL - timer.elapsed)}`}>{clock(TOTAL - timer.elapsed)}</p>
+      <div className="two-btns">
+        {phase === 'ready' ? <>
+          <Button variant="assistive" className="flex-1" onClick={onClose}>닫기</Button>
+          <Button className="flex-1" onClick={() => setPhase('running')}>2분 시작</Button>
+        </> : <>
+          <Button variant="assistive" className="flex-1" onClick={() => setPhase('focus')}>이어서 하기</Button>
+          <Button className="flex-1" onClick={() => { if (onDone()) onClose(); }}>완료</Button>
+        </>}
       </div>
-
-      {/* 트리거 텍스트 */}
-      <p className="text-white text-title3 font-bold text-center px-8 mb-10 leading-snug">
-        {habit.twoMinuteHabit}
-      </p>
-
-      {/* 링 타이머 */}
-      <div className="relative w-40 h-40 mb-10">
-        <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="44" fill="none" stroke="#2d2f3a" strokeWidth="7" />
-          <circle
-            cx="50" cy="50" r="44" fill="none"
-            stroke="#f59e0b" strokeWidth="7" strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference * progress}
-            style={{ transition: 'stroke-dashoffset 1s linear' }}
-          />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-          <span className="text-white text-2xl font-mono font-bold tabular-nums">
-            {fmt(remaining)}
-          </span>
-          <span className="text-cool-60 text-caption1">남은 시간</span>
-        </div>
-      </div>
-
-      {/* 완료 버튼 */}
-      <motion.button
-        whileTap={{ scale: 0.94 }}
-        onClick={goToReady}
-        className="flex items-center gap-2 px-10 py-4 rounded-2xl bg-amber-500 text-white font-bold text-body1 shadow-lg"
-      >
-        <Check size={20} strokeWidth={2.5} />
-        준비됐어요!
-      </motion.button>
-
-      <p className="text-cool-60 text-caption1 mt-4">
-        {habit.title}을(를) 시작하기 전 준비 동작이에요
-      </p>
-    </motion.div>
+    </OverlayDialog>
   );
 }

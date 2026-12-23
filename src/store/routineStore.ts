@@ -20,7 +20,7 @@ interface RoutineState {
   logs: RoutineLog[];
   toggleRoutineLog: (routineId: string, date?: string) => void;
   skipRoutineLog: (routineId: string, date?: string) => void;
-  /** 체크 로그에 기록(말씀·기도 JSON)을 남긴다 — 해당 날짜 로그가 있을 때만 */
+  /** 그날 로그에 기록(말씀·기도 JSON)을 남긴다. 아직 체크하지 않아 로그가 없으면 미완료 로그를 새로 만든다 */
   updateLogMemo: (routineId: string, date: string, memo: string, base?: RoutineLog) => void;
   isCompleted: (routineId: string, date?: string) => boolean;
   isSkipped: (routineId: string, date?: string) => boolean;
@@ -75,7 +75,13 @@ export const useRoutineStore = create<RoutineState>()(
 
       updateLogMemo: (routineId,date,memo,base) => {
         const current=get().logs.find(l=>l.routineId===routineId && l.date===date),previous=base??current;
-        if(!previous || previous.routineId!==routineId || previous.date!==date)throw new Error('메모의 원래 기록을 확인해주세요.');
+        if(!previous){
+          const created:RoutineLog={id:newId(),routineId,userId:'',date,completed:false,memo,memoRevision:newId()};
+          saveRoutineMemo(created,null,true);
+          set(s=>({logs:[...s.logs,created]}));
+          return;
+        }
+        if(previous.routineId!==routineId || previous.date!==date)throw new Error('메모의 원래 기록을 확인해주세요.');
         const next={...previous,memo:memo||undefined,memoRevision:newId()};
         saveRoutineMemo(next,previous.memoRevision??null);
         set(s=>({logs:current?s.logs.map(l=>l===current?{...l,memo:next.memo,memoRevision:next.memoRevision}:l):[...s.logs,next]}));

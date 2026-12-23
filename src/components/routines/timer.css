@@ -1,0 +1,39 @@
+/* 집중 타이머·묶음 타이머·2분 (움직이는 시안 v21 값) */
+.tmr { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: #1F1E1C; color: #F1F0EC; outline: none; padding: calc(var(--app-safe-top) + 12px) 20px calc(var(--app-safe-bottom) + 24px); animation: tmr-in 0.24s var(--ease-standard) both; }
+.tmr-in { display: flex; min-height: calc(100% - 44px); max-width: 360px; margin: 0 auto; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.tmr-x { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; color: #D9D6CF; }
+.tmr-k { margin: 0; font-size: 13px; font-weight: 700; color: #9DCB3E; }
+.tmr h1 { margin: 6px 0 4px; font-size: 26px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.tmr-n { min-height: 21px; margin: 0; font-size: 14px; color: #B5B2AB; }
+.tmr-ring { position: relative; width: min(236px, 68vw); aspect-ratio: 1; margin: 26px 0; }
+.tmr-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.tmr-ring circle { fill: none; stroke: #353431; stroke-width: 10; }
+.tmr-ring .is-left { stroke: #9DCB3E; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.tmr-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 48px; font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.tmr-ring small { position: absolute; left: 0; right: 0; top: 66%; font-size: 13px; color: #A3A09A; }
+.tmr-btns { display: flex; gap: 10px; width: 100%; max-width: 310px; }
+.tmr-btns button { flex: 1; min-height: 48px; border-radius: 999px; background: #353431; color: #F1F0EC; font-size: 15px; font-weight: 600; transition: transform 0.12s; }
+.tmr-btns button.is-main { background: #9DCB3E; color: #1F1E1C; }
+.tmr-btns button:active { transform: scale(0.97); }
+.tmr-later { min-height: 44px; margin-top: 12px; padding: 0 16px; font-size: 14.5px; font-weight: 600; color: #B5B2AB; }
+.tmr-steps { width: 100%; max-width: 310px; margin: 18px 0 0; padding: 0; list-style: none; text-align: left; }
+.tmr-steps li { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 14.5px; font-weight: 600; color: #A3A09A; }
+.tmr-steps span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tmr-steps small { flex: none; font-size: 13px; font-weight: 500; }
+.tmr-steps i { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border: 2px solid #4A4945; border-radius: 50%; font-size: 11px; font-style: normal; }
+.tmr-steps .is-now { color: #F1F0EC; }
+.tmr-steps .is-now i { border-color: #9DCB3E; color: #9DCB3E; }
+.tmr-steps .is-done i { border-color: #9DCB3E; background: #9DCB3E; color: #1F1E1C; }
+
+/* 2분만: 가운데 팝업 */
+.two { padding: 22px 20px 20px; color: #2D2C29; }
+.two h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.two > p { margin: 4px 0 16px; font-size: 14px; color: #6B6862; }
+.two dl { margin: 0; padding: 14px 16px; border-radius: 16px; background: #F6F5F2; }
+.two dt { font-size: 12.5px; color: #6B6862; }
+.two dd { margin: 0; font-size: 15.5px; font-weight: 700; overflow-wrap: anywhere; }
+.two dd + dt { margin-top: 8px; }
+.two .two-time { margin: 16px 0 4px; font-size: 56px; font-weight: 700; line-height: 1.2; letter-spacing: -1px; text-align: center; font-variant-numeric: tabular-nums; }
+.two-btns { display: flex; gap: 8px; margin-top: 16px; }
+
+@keyframes tmr-in { from { opacity: 0; transform: translateY(16px); } }

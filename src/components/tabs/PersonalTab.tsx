@@ -16,7 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import FAB from '../ui/FAB';
 import ConfirmModal from '../ui/ConfirmModal';
-import HabitFocusMode from '../routines/HabitFocusMode';
+import FocusMode from '../routines/FocusMode';
 import { useHabitStore } from '../../store/habitStore';
 import type { Habit } from '../../types';
 import { today } from '../../utils/date';
@@ -217,6 +217,10 @@ function HabitRow({ habit, inRoutine = false, viewDate, readOnly = false, schedu
   const done = isHabitCompleted(habit.id, viewDate);
   const skipped = isHabitSkipped(habit.id, viewDate);
   const substituted = isHabitSubstituted(habit.id, viewDate);
+  const complete = () => {
+    try { if (!isHabitCompleted(habit.id, viewDate)) toggleHabitLog(habit.id, viewDate); return true; }
+    catch (error) { toast.error(error instanceof Error ? error.message : '저장하지 못했어요.'); return false; }
+  };
 
   const fireStamp = (type: 'done' | 'rest' | 'sub') => {
     setRowStamp(type);
@@ -293,8 +297,8 @@ function HabitRow({ habit, inRoutine = false, viewDate, readOnly = false, schedu
       </motion.div>
 
       <AnimatePresence>
-        {focusOpen && <HabitFocusMode habit={habit} onClose={() => setFocusOpen(false)} />}
-        {twoMinOpen && <TwoMinuteMode habit={habit} onClose={() => setTwoMinOpen(false)} />}
+        {focusOpen && <FocusMode target={habit} onDone={complete} onClose={() => setFocusOpen(false)} />}
+        {twoMinOpen && <TwoMinuteMode target={habit} onDone={complete} onClose={() => setTwoMinOpen(false)} />}
       </AnimatePresence>
     </>
   );

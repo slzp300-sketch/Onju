@@ -38,7 +38,8 @@ export const upsertRoutine = (r: DailyRoutine, expectedRevision: string | null =
 
 
 export const upsertRoutineLog = (l: RoutineLog) => enqueue(checkWrite(l), { requireDurable:true });
-export const saveRoutineMemo = (l: RoutineLog, base: string | null) => enqueue(recordWrite('memo',l,base), { requireDurable:true });
+export const saveRoutineMemo = (l: RoutineLog, base: string | null, creating = false) =>
+  enqueue(recordWrite('memo',l,base,creating?'create':'edit'), { requireDurable:true });
 
 // ── 습관 ──────────────────────────────────────────────
 export const listHabits = async (): Promise<Habit[]> => {

@@ -12,7 +12,7 @@ vi.mock('../lib/supabase',()=>({supabase:{auth:{getSession:async()=>({data:{sess
 vi.mock('../hooks/useBlockedUsers',()=>({useBlockedUsers:()=>({data:[]})}));
 vi.mock('../store/authStore',async()=>{const {create}=await import('zustand');return {useAuthStore:create(()=>({user:{id:'A'}}))};});
 import { readReviewSubmission } from '../lib/reviewSubmission';
-import ReviewRecoveryBanner from '../components/review/ReviewRecoveryBanner';
+import ReviewRecoveryBar from '../components/routineDay/ReviewRecoveryBar';
 import WeeklyReviewPage from './WeeklyReviewPage';
 import { useAuthStore } from '../store/authStore';
 import { useUIStore } from '../store/uiStore';
@@ -28,7 +28,7 @@ const key=()=>`weekly-review:${currentYear()}:${currentWeek()}:${format(getCurre
 const values: ReviewDraft={submissionIds:{review:'11111111-1111-4111-8111-111111111111'},step:3,mood:'normal',comment:'이번 주 회고',intention:'다음 주에도 꾸준히',routineChanges:[],habitChanges:[],shareToGroups:[]};
 let root:Root,host:HTMLDivElement,router:ReturnType<typeof createMemoryRouter>,client:QueryClient;
 async function click(text:string){const button=[...host.querySelectorAll('button')].find(b=>b.textContent?.trim()===text);expect(button).toBeDefined();await act(async()=>button!.click());}
-async function mount(){router=createMemoryRouter([{path:'/',element:h(ReviewRecoveryBanner)},{path:'/review/result/:weekKey',element:h('p',null,'저장 결과')},{path:'/review',element:h(WeeklyReviewPage)}],{initialEntries:['/','/review']});await act(async()=>root.render(h(QueryClientProvider,{client},h(RouterProvider,{router}))));}
+async function mount(){router=createMemoryRouter([{path:'/',element:h('p',null,'홈')},{path:'/routine',element:h(ReviewRecoveryBar)},{path:'/review/result/:weekKey',element:h('p',null,'저장 결과')},{path:'/review',element:h(WeeklyReviewPage)}],{initialEntries:['/','/review']});await act(async()=>root.render(h(QueryClientProvider,{client},h(RouterProvider,{router}))));}
 beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2026-10-27T14:00:00'));vi.spyOn(window,'scrollTo').mockImplementation(()=>{});Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});vi.clearAllMocks();mocks.send.mockReset();mocks.base.mockReset();mocks.base.mockResolvedValue(null);mocks.send.mockResolvedValue({status:'saved',current:{}});localStorage.clear();useAuthStore.setState({user:{id:'A'} as User});useUIStore.setState({dataHydrated:true});useHabitStore.setState({habits:[],habitLogs:[],personalRoutines:[]});useRoutineStore.setState({personalRoutines:[],faithRoutines:[],logs:[]});useGoalStore.setState({monthlyGoals:[],weeklyGoals:[]});useGroupStore.setState({groups:[]});client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});host=document.createElement('div');document.body.append(host);root=createRoot(host);});
 afterEach(async()=>{await act(async()=>root.unmount());router.dispose();client.clear();host.remove();vi.useRealTimers();vi.restoreAllMocks();});
 

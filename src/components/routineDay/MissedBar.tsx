@@ -5,10 +5,11 @@ import { PERIOD_LABEL, type Period } from '../../lib/routineDay/periods';
 const CHECK = <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
 /** '아직 못 한 일 N개' 띠. 지나간 시간대에 남은 것만 모아 바로 체크하거나 지금 시간대로 옮긴다. 없으면 사라진다. */
-export default function MissedBar({ items, current, onToggle, onMove }: {
+export default function MissedBar({ items, current, onToggle, onOpen, onMove }: {
   items: DayItem[];
   current: Period;
   onToggle: (item: DayItem) => void;
+  onOpen: (item: DayItem) => void;
   onMove: (items: DayItem[]) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -26,7 +27,7 @@ export default function MissedBar({ items, current, onToggle, onMove }: {
         <ul className="rd-ml" data-rd-scroll>
           {items.map(item => (
             <li key={item.key} className="rd-mr">
-              <span className="rd-mn">{item.title}<small>{PERIOD_LABEL[item.period]} · {item.kind === 'routine' ? '루틴' : '할 일'}</small></span>
+              <button type="button" className="rd-mn" onClick={() => onOpen(item)} aria-haspopup="dialog">{item.title}<small>{PERIOD_LABEL[item.period]} · {item.kind === 'routine' ? '루틴' : '할 일'}</small></button>
               <button type="button" className="rd-mv" onClick={() => onMove([item])}>{to}으로</button>
               <button type="button" className={`rd-mc${item.kind === 'todo' ? ' is-todo' : ''}`} onClick={() => onToggle(item)} aria-label={`${item.title} 체크`}>
                 <span>{CHECK}</span>

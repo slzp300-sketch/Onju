@@ -90,7 +90,7 @@ describe('하루 항목 만들기', () => {
       ['faith:f1', 'routine', 'am'],
       ['todo:t1', 'todo', '-'],
     ]);
-    expect(items[0].size).toBe(2);
+    expect(items[0].steps?.map(x => x.key)).toEqual(['habit:h1', 'habit:h2']);
   });
 
   it('체크 상태: 완료·대체·쉼을 구분하고 신앙 대체는 이 기기 값으로 표시한다', () => {

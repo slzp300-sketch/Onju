@@ -546,44 +546,6 @@ body:has(.stats-paper)::-webkit-scrollbar {
   backdrop-filter: blur(10px);
 }
 
-.focus-paper {
-  background:
-    radial-gradient(circle at 50% 35%, rgb(107 127 107 / 18%), transparent 34%),
-    repeating-linear-gradient(2deg, transparent 0 17px, rgb(255 255 255 / 1.5%) 18px, transparent 19px),
-    #1d2622;
-}
-
-.focus-paper::before {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  content: '';
-  opacity: .16;
-  background-image: none;
-}
-
-.focus-paper > :not(.absolute) {
-  position: relative;
-}
-
-.focus-paper {
-  --color-cool-50: #aeb8b1;
-  --color-cool-60: #b9c3bc;
-}
-
-.focus-close-button {
-  width: var(--control-hit-min);
-  height: var(--control-hit-min);
-  padding: 0;
-  border: var(--line-emphasis) solid rgb(255 255 255 / 13%);
-  border-radius: var(--radius-xl);
-  background: rgb(255 255 255 / 7%);
-}
-
-.focus-timer-number {
-  text-shadow: 0 2px 0 rgb(0 0 0 / 18%);
-}
-
 .auth-paper,
 .onboarding-paper { background: var(--onju-paper); }
 

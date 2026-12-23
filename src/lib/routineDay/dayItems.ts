@@ -5,12 +5,13 @@
  */
 import type { DailyRoutine, Habit, PersonalRoutine, RoutineLog, Todo } from '../../types';
 import { isFaithDue, isHabitDue } from '../../utils/scheduledItems';
+import { parseFaithMemo } from '../../utils/faithMemo';
 import { itemOnDate } from '../../utils/scheduleHistory';
 import { format } from 'date-fns';
 import { periodAt, periodIndex, minutesOfDay, type Period } from './periods';
 
 /** 체크 상태: 안 함 / 완료(녹색) / 대체(노란색) / 쉼(빨간색) */
-type CheckState = 'none' | 'done' | 'alt' | 'rest';
+export type CheckState = 'none' | 'done' | 'alt' | 'rest';
 
 export interface DayItem {
   key: string;
@@ -22,12 +23,12 @@ export interface DayItem {
   state: CheckState;
   /** 신앙 루틴이면 true */
   faith: boolean;
-  /** 루틴 묶음: 그날 할 습관 id */
-  habitIds?: string[];
-  /** 루틴 묶음: 습관 수 */
-  size?: number;
+  /** 루틴 묶음: 그날 할 습관들 (묶음 순서대로) */
+  steps?: DayItem[];
   /** 대체로 했을 때 보여 줄 작은 버전 (습관의 대체 습관) */
   altText?: string;
+  /** 오늘 남긴 기록(말씀·기도)이 있으면 true */
+  hasMemo?: boolean;
   /** 완료한 시각 HH:mm (서버에 시각이 있는 신앙 루틴·할 일만) */
   at?: string;
 }
@@ -107,28 +108,27 @@ export function buildDayItems(input: DayInput): DayItem[] {
 
   const dueHabits = input.habits.filter(h => isHabitDue(h, date)).map(h => itemOnDate(h, date));
   const inBundle = new Set(input.bundles.flatMap(b => b.habitIds));
+  const habitItem = (h: Habit, period: Period): DayItem => ({
+    key: `habit:${h.id}`, kind: 'routine', source: 'habit', id: h.id, title: h.title, faith: false,
+    period, state: habitState(logOf(h.id)), altText: h.miniRoutine || undefined,
+  });
 
   for (const b of input.bundles) {
     const ids = b.habitIds.filter(id => dueHabits.some(h => h.id === id));
     if (!ids.length) continue;
     const first = dueHabits.find(h => h.id === ids[0]);
     const key = `bundle:${b.id}`;
+    const period = pick(key, guessPeriod(b.when) ?? guessPeriod(first?.when) ?? 'am');
+    const steps = ids.flatMap(id => dueHabits.filter(h => h.id === id)).map(h => habitItem(h, period));
     items.push({
       key, kind: 'routine', source: 'bundle', id: b.id, title: b.title, faith: false,
-      period: pick(key, guessPeriod(b.when) ?? guessPeriod(first?.when) ?? 'am'),
-      state: bundleState(ids.map(id => habitState(logOf(id)))),
-      habitIds: ids, size: ids.length,
+      period, state: bundleState(steps.map(x => x.state)), steps,
     });
   }
 
   for (const h of dueHabits) {
     if (inBundle.has(h.id)) continue;
-    const key = `habit:${h.id}`;
-    items.push({
-      key, kind: 'routine', source: 'habit', id: h.id, title: h.title, faith: false,
-      period: pick(key, guessPeriod(h.when) ?? 'am'),
-      state: habitState(logOf(h.id)), altText: h.miniRoutine || undefined,
-    });
+    items.push(habitItem(h, pick(`habit:${h.id}`, guessPeriod(h.when) ?? 'am')));
   }
 
   const alt = new Set(input.faithAlt);
@@ -139,7 +139,7 @@ export function buildDayItems(input: DayInput): DayItem[] {
     items.push({
       key, kind: 'routine', source: 'faith', id: r.id, title: r.title, faith: true,
       period: pick(key, (r.timeSlot && FAITH_SLOT[r.timeSlot]) || guessPeriod(r.when) || guessPeriod(r.title) || 'am'),
-      state, at: state === 'done' ? hhmm(log?.completedAt) : undefined,
+      state, at: state === 'done' ? hhmm(log?.completedAt) : undefined, hasMemo: !!parseFaithMemo(log?.memo),
     });
   }
 
@@ -158,6 +158,11 @@ export function buildDayItems(input: DayInput): DayItem[] {
 export function missedItems(items: DayItem[], current: Period): DayItem[] {
   const c = periodIndex(current);
   return items.filter(x => x.state === 'none' && periodIndex(x.period) < c);
+}
+
+/** 열쇠로 항목 찾기. 루틴 묶음 안의 습관도 찾는다. */
+export function findItem(items: DayItem[], key: string | undefined): DayItem | undefined {
+  return key ? items.find(x => x.key === key) ?? items.flatMap(x => x.steps ?? []).find(x => x.key === key) : undefined;
 }
 
 export function periodCount(items: DayItem[], period: Period) {
