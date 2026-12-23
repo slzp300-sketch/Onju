@@ -14,5 +14,5 @@ export function recordWrite(kind: RecordKind, item: RecordItem, base: string | n
 }
 export const checkWrite = (item: RoutineLog): WriteOp => ({type:'rpc',fn:'save_record',args:{
   item_kind:'check',item_key:recordKey(item),expected_revision:null,mode:'complete',request_id:item.checkRequestId,
-  item_values:{completed:item.completed,skipped:item.skipped??false,completed_at:item.completedAt??null},
+  item_values:{completed:item.completed,skipped:item.skipped??false,completed_at:item.completedAt??null,...(item.substitute?{substitute:true}:{})},
 }});

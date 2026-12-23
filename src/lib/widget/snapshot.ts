@@ -7,7 +7,7 @@ import { calcTreeGrowth } from '../../utils/treeGrowth';
 import { calcStreak } from '../../utils/completion';
 import { getDayCompletion } from '../../utils/dayCompletion';
 import { isHabitDue, isFaithDue } from '../../utils/scheduledItems';
-import { today } from '../../utils/date';
+import { today, getDayStartHour } from '../../utils/date';
 import { queryClient } from '../queryClient';
 import { useAuthStore } from '../../store/authStore';
 import { WidgetBridge } from '../../plugins/widget-bridge';
@@ -16,6 +16,8 @@ import { WidgetBridge } from '../../plugins/widget-bridge';
 interface WidgetSnapshot {
   v: 1;
   updatedAt: string;
+  /** 하루가 바뀌는 시각(0~6시). 위젯이 체크할 날짜를 앱과 같은 '오늘'로 맞춘다. */
+  dayStartHour: number;
   tree: {
     stage: number;
     stageName: string;
@@ -94,6 +96,7 @@ function buildSnapshot(): WidgetSnapshot {
   return {
     v: 1,
     updatedAt: new Date().toISOString(),
+    dayStartHour: getDayStartHour(),
     tree: {
       stage: tree.stage,
       stageName: tree.stageName,

@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import type { DiaryMood } from '../types';
+import { logicalNow } from './date';
 
 // 일기 기분 메타 (Diary 페이지 · 통계 공용)
 export const DIARY_MOODS: { key: DiaryMood; emoji: string; label: string }[] = [
@@ -18,7 +19,7 @@ export function calcDiaryStreak(dates: string[]): number {
   if (dates.length === 0) return 0;
   const set = new Set(dates);
   const iso = (d: Date) => format(d, 'yyyy-MM-dd');
-  const cursor = new Date();
+  const cursor = logicalNow();
 
   if (!set.has(iso(cursor))) {
     cursor.setDate(cursor.getDate() - 1);

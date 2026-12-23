@@ -1,7 +1,7 @@
 /**
  * 하루치 루틴 화면 항목 만들기 (순수 함수).
  * 왼쪽 '루틴' = 습관·루틴 묶음·신앙 루틴, 오른쪽 '할 일' = 그날의 할 일.
- * 시간대는 임시 저장 자리(localSeam)의 값 → 기존 칸(신앙 루틴 time_slot) → '언제' 글자 추측 순으로 정한다.
+ * 시간대는 저장 자리(localSeam, 서버와 맞춤)의 값 → 기존 칸(신앙 루틴 time_slot) → '언제' 글자 추측 순으로 정한다.
  */
 import type { DailyRoutine, Habit, PersonalRoutine, RoutineLog, Todo } from '../../types';
 import { isFaithDue, isHabitDue } from '../../utils/scheduledItems';
@@ -56,6 +56,7 @@ export interface DayInput {
   todos: Todo[];
   slots: Record<string, Period>;
   moves: Record<string, Period>;
+  /** 기기에만 남아 있는 신앙 루틴 '대체' (서버에 저장된 대체는 routineLogs의 substitute) */
   faithAlt: string[];
   /** 하루가 바뀌는 시각 (기본 0시) */
   dayStartHour?: number;
@@ -135,7 +136,8 @@ export function buildDayItems(input: DayInput): DayItem[] {
   for (const r of input.faithRoutines.filter(x => isFaithDue(x, date)).map(x => itemOnDate(x, date))) {
     const key = `faith:${r.id}`;
     const log = input.routineLogs.find(l => l.routineId === r.id && l.date === date);
-    const state: CheckState = log?.completed ? 'done' : log?.skipped ? 'rest' : alt.has(r.id) ? 'alt' : 'none';
+    // 대체는 수행 기록(substitute)에 저장된다. `faithAlt`는 서버가 준비되기 전 기기에만 남아 있던 대체다.
+    const state: CheckState = log?.substitute ? 'alt' : log?.completed ? 'done' : log?.skipped ? 'rest' : alt.has(r.id) ? 'alt' : 'none';
     items.push({
       key, kind: 'routine', source: 'faith', id: r.id, title: r.title, faith: true,
       period: pick(key, (r.timeSlot && FAITH_SLOT[r.timeSlot]) || guessPeriod(r.when) || guessPeriod(r.title) || 'am'),

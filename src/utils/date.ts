@@ -40,15 +40,34 @@ export function elapsedDays(startDate: string, endDate: string): { elapsed: numb
   const start = calendarDayNumber(startDate), end = calendarDayNumber(endDate);
   const total = end - start + 1;
   if (!Number.isFinite(total) || total <= 0) return { elapsed: 0, total: 0 };
-  return { elapsed: Math.max(0, Math.min(calendarDayNumber(format(new Date(), 'yyyy-MM-dd')) - start + 1, total)), total };
+  return { elapsed: Math.max(0, Math.min(calendarDayNumber(today()) - start + 1, total)), total };
 }
 
 const formatDate = (date: Date) => format(date, 'yyyy-MM-dd');
-export const today = () => formatDate(new Date());
+
+/**
+ * 하루가 바뀌는 시각(0~6시, 기본 0시). 루틴 화면에서 사용자가 고른 값이며 `lib/routineDay/localSeam`이 넣어 준다.
+ * 루틴 화면·통계·연속 기록·위젯이 모두 같은 '오늘'을 쓰도록 `today()`가 이 값을 따른다.
+ */
+let dayStartHour = 0;
+export function setDayStartHour(hour: number) {
+  dayStartHour = Number.isInteger(hour) && hour >= 0 && hour <= 6 ? hour : 0;
+}
+export const getDayStartHour = () => dayStartHour;
+
+/**
+ * '오늘'을 계산할 때 쓰는 시각. 하루가 3시에 바뀌면 새벽 1시는 아직 전날이므로 3시간 앞선 시각을 돌려준다.
+ * 날짜·요일·주 계산에만 쓰고, 실제 시각을 표시하거나 저장할 때는 쓰지 않는다.
+ */
+export function logicalNow(at: Date = new Date()): Date {
+  return dayStartHour ? new Date(at.getTime() - dayStartHour * 3_600_000) : at;
+}
+
+export const today = () => formatDate(logicalNow());
 
 // 어제 날짜 (YYYY-MM-DD)
 export const yesterday = (): string => {
-  const d = new Date();
+  const d = logicalNow();
   d.setDate(d.getDate() - 1);
   return formatDate(d);
 };
@@ -56,10 +75,12 @@ export const yesterday = (): string => {
 /**
  * 지금이 "전날 체크 유예 구간"인지.
  * graceEndHour=6 이면 자정~새벽 6시 사이엔 어제 기록을 마저 체크할 수 있음.
- * graceEndHour=0(자정)이면 유예 없음.
+ * graceEndHour=0(자정)이면 유예 없음. 하루가 바뀌는 시각이 더 늦으면 그 시각부터 유예 끝까지만 해당한다.
  */
-export const isWithinGrace = (graceEndHour: number): boolean =>
-  graceEndHour > 0 && new Date().getHours() < graceEndHour;
+export const isWithinGrace = (graceEndHour: number): boolean => {
+  const hour = new Date().getHours();
+  return graceEndHour > dayStartHour && hour >= dayStartHour && hour < graceEndHour;
+};
 
 /**
  * 해당 날짜를 지금 수정(체크)할 수 있는지.

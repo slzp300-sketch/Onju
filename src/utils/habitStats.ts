@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import type { HabitFrequency, DailyRoutine } from '../types';
 import { isScheduled } from './schedule';
-import { createdLocalDate } from './date';
+import { createdLocalDate, logicalNow } from './date';
 
 export type DayStatus = 'done' | 'sub' | 'rest' | 'miss' | 'off' | 'future';
 
@@ -34,7 +34,7 @@ export function getHabitStat(
   logs: LogLike[],
   scheduled = (date: string) => isScheduled(date, frequency, customDays),
 ): HabitStat {
-  const todayMid = new Date(new Date().setHours(12, 0, 0, 0));
+  const todayMid = new Date(logicalNow().setHours(12, 0, 0, 0));
   const todayIso = ymd(todayMid);
   const createdIso = createdLocalDate(createdAt) || logs.map(l => l.date).sort()[0] || todayIso;
 

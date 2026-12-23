@@ -6,7 +6,7 @@ import { format, getDay } from 'date-fns';
 import { useRoutineStore } from '../store/routineStore';
 import { useHabitStore } from '../store/habitStore';
 import { calcStreak } from '../utils/completion';
-import { today, getWeekDays, ALL_DAY_LABELS } from '../utils/date';
+import { today, logicalNow, getWeekDays, ALL_DAY_LABELS } from '../utils/date';
 import { useSettingsStore } from '../store/settingsStore';
 import StampOverlay from '../components/ui/StampOverlay';
 import TreeVisual from '../components/tree/TreeVisual';
@@ -39,7 +39,7 @@ export default function StreakDetail() {
   }, [streak]);
 
   const { weekStartDay } = useSettingsStore();
-  const weekDays = getWeekDays(new Date(), weekStartDay as 0 | 1);
+  const weekDays = getWeekDays(logicalNow(), weekStartDay as 0 | 1);
 
   return (
     <>
@@ -111,7 +111,7 @@ export default function StreakDetail() {
             <div className="flex gap-1.5">
               {weekDays.map((d, i) => {
                 const ds = format(d, 'yyyy-MM-dd');
-                const isFuture = d > new Date(new Date().setHours(23, 59, 59, 999));
+                const isFuture = d > new Date(logicalNow().setHours(23, 59, 59, 999));
                 const isToday = ds === todayStr;
                 const day = getDayCompletion(ds, habits, habitLogs, faithRoutines, logs);
                 const completed = !isFuture && day.state === 'perfect';
